@@ -12,7 +12,7 @@ export type ExportServerManifest = {
   description: string;
   config: {
     mcp: ExportBundle["config"]["mcp"];
-    agent: ExportBundle["config"]["agent"];
+    agent: Pick<ExportBundle["config"]["agent"], "limits" | "models">;
   };
   frontmatterRedirects: Record<string, string>;
   configRedirects: Record<string, string>;
@@ -102,7 +102,13 @@ export function buildServerOutput(
     basePath: bundle.basePath,
     siteName: bundle.config.name?.trim() || "Documentation",
     description: bundle.config.description?.trim() || "",
-    config: { mcp: bundle.config.mcp, agent: bundle.config.agent },
+    config: {
+      mcp: bundle.config.mcp,
+      agent: {
+        limits: bundle.config.agent.limits,
+        models: bundle.config.agent.models,
+      },
+    },
     frontmatterRedirects: result.frontmatterRedirects,
     configRedirects: result.configRedirects,
     pages: result.documents.map((document) => ({
