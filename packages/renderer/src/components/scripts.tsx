@@ -3,7 +3,7 @@ import { useDocPageContext } from "../hooks/use-doc-page-context";
 
 export function Scripts() {
   const ctx = useDocPageContext();
-  const { Script } = useRendererAdapter();
+  const { Script, plausibleDomain } = useRendererAdapter();
   const scripts = ctx.bundle.config.scripts;
 
   // We don't want to load the scripts in preview mode or in preview environments.
@@ -60,11 +60,11 @@ export function Scripts() {
         </>
       )}
 
-      {"domain" in ctx && !!ctx.domain && !!scripts?.plausible && (
+      {!!plausibleDomain && !!scripts?.plausible && (
         <Script
           async
           defer
-          data-domain={ctx.domain}
+          data-domain={plausibleDomain}
           src={
             typeof scripts.plausible === "boolean"
               ? "https://plausible.io/js/script.js"

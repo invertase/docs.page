@@ -2,7 +2,7 @@ import type { DocsRequestMode, ResolvedDocsRoute } from "./docs-routing";
 
 type DocsPathRoute = Pick<
   ResolvedDocsRoute,
-  "requestMode" | "owner" | "repository" | "ref"
+  "requestMode" | "owner" | "repository" | "ref" | "basePath"
 >;
 
 export function formatRefPathSegment(ref: string | null | undefined): string {
@@ -11,6 +11,10 @@ export function formatRefPathSegment(ref: string | null | undefined): string {
 
 export function getDocsRepoScopedPath(route: DocsPathRoute) {
   const refSegment = formatRefPathSegment(route.ref);
+
+  if (route.requestMode === "export") {
+    return route.basePath || "/";
+  }
 
   if (route.requestMode === "custom-domain") {
     return "/";
@@ -41,6 +45,17 @@ export function extractDocPathFromPathname(
   route: DocsPathRoute,
 ): string {
   const normalizedPath = pathname.split("?")[0]?.split("#")[0] || "/";
+
+  if (route.requestMode === "export") {
+    const basePath = route.basePath ?? "";
+    if (
+      basePath &&
+      (normalizedPath === basePath || normalizedPath.startsWith(`${basePath}/`))
+    ) {
+      return stripDocPathSegment(normalizedPath.slice(basePath.length));
+    }
+    return stripDocPathSegment(normalizedPath);
+  }
 
   if (route.requestMode === "custom-domain") {
     if (route.ref) {
@@ -75,10 +90,17 @@ export function buildPublicPathname(args: {
   repository: string;
   ref: string | null;
   docPath: string;
+  /** Export only: URL prefix for subpath hosting. */
+  basePath?: string;
 }) {
   const { requestMode, owner, repository, ref, docPath } = args;
   const refSegment = formatRefPathSegment(ref);
   const docSegment = docPath ? `/${docPath}` : "";
+
+  if (requestMode === "export") {
+    const basePath = args.basePath ?? "";
+    return docSegment ? `${basePath}${docSegment}` : basePath || "/";
+  }
 
   if (requestMode === "custom-domain") {
     if (ref) {
@@ -100,14 +122,25 @@ export function buildPublicPathname(args: {
 }
 
 /** Public URL for the raw markdown version of a docs page. */
-export function buildRawDocPathname(publicPathname: string): string {
+export function buildRawDocPathname(
+  publicPathname: string,
+  basePath = "",
+): string {
   const base = publicPathname.replace(/\/$/, "") || "";
 
-  return base ? `${base}.md` : "/index.md";
+  if (basePath && base === basePath) {
+    return `${basePath}/index.md`;
+  }
+
+  return base ? `${base}.md` : `${basePath}/index.md`;
 }
 
 export function getMcpEndpointPathname(route: DocsPathRoute) {
   const refSegment = formatRefPathSegment(route.ref);
+
+  if (route.requestMode === "export") {
+    return `${route.basePath ?? ""}/mcp`;
+  }
 
   if (route.requestMode === "custom-domain") {
     return route.ref ? `/${refSegment}/mcp` : "/mcp";
@@ -126,6 +159,10 @@ export function getSearchIndexPathname(route: DocsPathRoute) {
 
 function getDocsRepoUtilityPathname(route: DocsPathRoute, filename: string) {
   const refSegment = formatRefPathSegment(route.ref);
+
+  if (route.requestMode === "export") {
+    return `${route.basePath ?? ""}/${filename}`;
+  }
 
   if (route.requestMode === "custom-domain") {
     return route.ref ? `/${refSegment}/${filename}` : `/${filename}`;
@@ -151,7 +188,12 @@ export function getLlmsFullTxtPathname(route: DocsPathRoute) {
 }
 
 export function getMcpEndpointUrl(route: DocsPathRoute, origin: string) {
-  return new URL(getMcpEndpointPathname(route), origin).toString();
+  const pathname = getMcpEndpointPathname(route);
+  // Exports built without a site URL have no origin until running in a browser.
+  if (!origin) {
+    return pathname;
+  }
+  return new URL(pathname, origin).toString();
 }
 
 export class InvalidDocPathError extends Error {

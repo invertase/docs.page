@@ -4,7 +4,9 @@ export type DocsRequestMode =
   | "canonical"
   | "vanity"
   | "custom-domain"
-  | "preview";
+  | "preview"
+  /** A self-hosted export (`docs export`), optionally under a base path. */
+  | "export";
 const RAW_DOC_SUFFIX_REGEX = /\.(md|mdx)$/i;
 const ROOT_RAW_DOC_FALLBACK = "index.md";
 
@@ -19,6 +21,13 @@ export type ResolvedDocsRoute = {
   canonicalPathname: string;
   publicPathname: string;
   canonicalUrl: string | null;
+  /** Export only: URL prefix for subpath hosting ("" or "/subpath"). */
+  basePath?: string;
+  /**
+   * Export only: whether the export was built from the default branch. Export
+   * routes never carry a `ref`, so this replaces the `!ref` check.
+   */
+  isDefaultBranch?: boolean;
 };
 
 const RESERVED_VANITY_SUBDOMAINS = new Set(["docs", "www", "staging"]);
@@ -200,7 +209,9 @@ export function isPinnedCommitRef(ref: string | null | undefined): boolean {
  * ref, because anyone can open a pull request and preview their own branch.
  */
 export function isDefaultBranchRoute(
-  route: Pick<ResolvedDocsRoute, "ref" | "requestMode">,
+  route: Pick<ResolvedDocsRoute, "ref" | "requestMode" | "isDefaultBranch">,
 ): boolean {
-  return route.requestMode !== "preview" && !route.ref;
+  return (
+    route.isDefaultBranch ?? (route.requestMode !== "preview" && !route.ref)
+  );
 }

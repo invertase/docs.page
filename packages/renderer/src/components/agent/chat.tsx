@@ -20,6 +20,7 @@ import {
   useState,
 } from "react";
 import { Streamdown } from "streamdown";
+import { useRendererAdapter } from "../../adapter";
 import { useDocPageContext } from "../../hooks/use-doc-page-context";
 import { cn } from "../../lib/utils";
 import { Link } from "../doc-link";
@@ -42,6 +43,7 @@ const MAX_INPUT_LENGTH = 1000;
 
 export function AgentChat({ setOpen }: { setOpen?: (open: boolean) => void }) {
   const { meta, kind, bundle } = useDocPageContext();
+  const { agentApiPath } = useRendererAdapter();
   const [input, setInput] = useState("");
   const messagesScrollRef = useRef<HTMLDivElement>(null);
   const agentAvailable = kind === "doc" && meta.hasAgent;
@@ -57,7 +59,7 @@ export function AgentChat({ setOpen }: { setOpen?: (open: boolean) => void }) {
     clearError,
   } = useChat({
     transport: new DefaultChatTransport({
-      api: "/api/agent",
+      api: agentApiPath,
       credentials: "include",
       headers: (): Record<string, string> => {
         const csrfToken = Cookies.get(AGENT_CSRF_COOKIE_NAME);

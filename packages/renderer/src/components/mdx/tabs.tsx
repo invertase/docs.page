@@ -14,8 +14,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { useRendererAdapter } from "../../adapter";
 import { useDocPageContext } from "../../hooks/use-doc-page-context";
 import type { DocsRequestMode } from "../../lib/docs-routing";
+import { getSiteIdentity } from "../../lib/site-identity";
 import {
   TabsContent,
   TabsList,
@@ -111,7 +113,7 @@ function getTabItems(children: ReactNode): TabItemElement[] {
 
 export function Tabs(props: TabProps) {
   const tabs = useTabs();
-  const { route } = useDocPageContext();
+  const { route, bundle } = useDocPageContext();
   const { groupId, defaultValue, values: configuredValues, children } = props;
   const tabItems = getTabItems(children);
   const values = useMemo<TabDefinition[]>(() => {
@@ -128,13 +130,22 @@ export function Tabs(props: TabProps) {
     defaultValue ?? values[0]?.value ?? "",
   );
   const didRestoreFromStorage = useRef(false);
-  const storageKey = useMemo(
-    () =>
-      groupId
-        ? getTabsKey(route.requestMode, route.owner, route.repository, groupId)
-        : null,
-    [groupId, route.owner, route.repository, route.requestMode],
-  );
+  const { runtimeMode } = useRendererAdapter();
+  const storageKey = useMemo(() => {
+    if (!groupId) {
+      return null;
+    }
+    // Exports have no repository; key by site identity instead.
+    if (runtimeMode !== "hosted") {
+      return `docs.page:tabs:${getSiteIdentity(route, bundle).key}:${groupId}`;
+    }
+    return getTabsKey(
+      route.requestMode,
+      route.owner,
+      route.repository,
+      groupId,
+    );
+  }, [groupId, route, bundle, runtimeMode]);
 
   // Keep selected value valid whenever available tabs change.
   useEffect(() => {

@@ -110,8 +110,11 @@ function Logo() {
 }
 
 function Actions() {
-  const { meta, route } = useDocPageContext();
+  const { bundle, meta, route } = useDocPageContext();
   const isPreview = route.requestMode === "preview";
+  const hasRepository = Boolean(
+    bundle.source.owner && bundle.source.repository,
+  );
 
   return (
     <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
@@ -121,7 +124,7 @@ function Actions() {
         <HeaderLinks />
       </div>
       <div>
-        {!isPreview && <GitHubLink />}
+        {!isPreview && hasRepository && <GitHubLink />}
         <ThemeToggle />
       </div>
     </div>
@@ -158,12 +161,12 @@ function ThemeToggle() {
 
 function GitHubLink() {
   const { bundle } = useDocPageContext();
-  let stars: string | number = bundle.stars;
+  let stars: string | number | undefined = bundle.stars;
 
-  if (stars > 1000 && stars < 10_000) {
+  if (stars !== undefined && stars > 1000 && stars < 10_000) {
     const rounded = Math.round((stars / 1_000) * 10) / 10;
     stars = `${rounded.toString().replace(/\.0$/, "")}k`;
-  } else if (stars > 10_000) {
+  } else if (stars !== undefined && stars > 10_000) {
     stars = `${Math.round(stars / 1_000)}k`;
   }
 
@@ -180,9 +183,11 @@ function GitHubLink() {
         target="_blank"
       >
         <RiGithubFill className="size-5" />
-        <span className="hidden md:block relative top-px text-xs text-muted-foreground">
-          {stars}
-        </span>
+        {stars !== undefined ? (
+          <span className="hidden md:block relative top-px text-xs text-muted-foreground">
+            {stars}
+          </span>
+        ) : null}
       </Link>
     </Button>
   );

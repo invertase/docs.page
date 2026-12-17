@@ -1,6 +1,7 @@
 import { useDocPageContext } from "./use-doc-page-context";
 
-export function useSourceUrl() {
+/** GitHub "edit this page" URL, or null when the docs have no repository. */
+export function useSourceUrl(): string | null {
   const ctx = useDocPageContext();
 
   if (ctx.route.requestMode === "preview") {
@@ -8,6 +9,11 @@ export function useSourceUrl() {
   }
 
   const source = ctx.bundle.source;
+
+  if (!source.owner || !source.repository) {
+    return null;
+  }
+
   const editRef =
     (source.type === "branch" || source.type === "PR") &&
     source.ref &&
@@ -15,15 +21,16 @@ export function useSourceUrl() {
       ? source.ref
       : ctx.bundle.baseBranch;
 
+  const filePath = ctx.bundle.filePath ?? `docs/${ctx.bundle.path}.mdx`;
+
   return [
     "https://github.com/",
-    ctx.bundle.source.owner,
+    source.owner,
     "/",
-    ctx.bundle.source.repository,
+    source.repository,
     "/edit/",
     editRef,
-    "/docs/",
-    ctx.bundle.path,
-    ".mdx",
+    "/",
+    filePath,
   ].join("");
 }

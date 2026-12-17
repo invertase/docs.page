@@ -1,3 +1,4 @@
+import { useRendererAdapter } from "../adapter";
 import { useDocPageContext } from "../hooks/use-doc-page-context";
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
@@ -28,6 +29,7 @@ const links: Record<string, (value: string) => string> = {
 
 export function Footer() {
   const ctx = useDocPageContext();
+  const { runtimeMode } = useRendererAdapter();
   const socials = Object.entries(ctx.bundle.config?.social || {});
 
   const params = new URLSearchParams();
@@ -57,6 +59,20 @@ export function Footer() {
         </Button>
       );
     });
+
+  if (runtimeMode !== "hosted") {
+    const name = ctx.bundle.config.name?.trim();
+    return (
+      <footer className="py-12 border-t flex text-muted-foreground">
+        <div className="font-mono text-sm flex items-center gap-1.5">
+          {name ? <span>{name}</span> : null}
+        </div>
+        <div className="flex-1 flex items-center justify-end gap-0.5">
+          {sorted}
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="py-12 border-t flex text-muted-foreground">

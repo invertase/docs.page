@@ -1,3 +1,4 @@
+import { RiFileSearchLine } from "@remixicon/react";
 import { useRendererAdapter } from "../adapter";
 import type { DocsBranding } from "../lib/types";
 import { cn } from "../lib/utils";
@@ -18,9 +19,20 @@ export type DocsNotFoundContent = {
   branding?: DocsBranding;
 };
 
-function NotFoundLogo({ branding }: { branding?: DocsBranding }) {
-  const light = branding?.logo?.light;
-  const dark = branding?.logo?.dark;
+function NotFoundLogo({
+  branding,
+  hosted,
+}: {
+  branding?: DocsBranding;
+  hosted: boolean;
+}) {
+  const { resolveAssetSrc } = useRendererAdapter();
+  const light = branding?.logo?.light
+    ? resolveAssetSrc(branding.logo.light)
+    : undefined;
+  const dark = branding?.logo?.dark
+    ? resolveAssetSrc(branding.logo.dark)
+    : undefined;
   const hasLightLogo = Boolean(light);
   const hasDarkLogo = Boolean(dark);
   const alt = branding?.name ?? "Logo";
@@ -51,7 +63,11 @@ function NotFoundLogo({ branding }: { branding?: DocsBranding }) {
 
   return (
     <EmptyMedia variant="icon">
-      <img src="/_docs.page/logo-icon.svg" alt="" />
+      {hosted ? (
+        <img src="/_docs.page/logo-icon.svg" alt="" />
+      ) : (
+        <RiFileSearchLine aria-hidden="true" />
+      )}
     </EmptyMedia>
   );
 }
@@ -62,16 +78,22 @@ export function DocsNotFoundPage({
   source,
   branding,
 }: DocsNotFoundContent = {}) {
-  const { Head, Link } = useRendererAdapter();
+  const { Head, Link, runtimeMode, basePath } = useRendererAdapter();
+  const hosted = runtimeMode === "hosted";
+  const titleSuffix = branding?.name
+    ? ` | ${branding.name}`
+    : hosted
+      ? " | docs.page"
+      : "";
   return (
     <>
       <Head>
-        <title>{`${title}${branding?.name ? ` | ${branding.name}` : " | docs.page"}`}</title>
+        <title>{`${title}${titleSuffix}`}</title>
       </Head>
       <main className="flex min-h-svh flex-1 items-center justify-center px-6 py-16">
         <Empty className="max-w-lg border-none">
           <EmptyHeader>
-            <NotFoundLogo branding={branding} />
+            <NotFoundLogo branding={branding} hosted={hosted} />
             <EmptyTitle className="text-2xl">{title}</EmptyTitle>
             <EmptyDescription
               className="[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground"
@@ -80,7 +102,7 @@ export function DocsNotFoundPage({
           </EmptyHeader>
           <EmptyContent className="flex-row flex-wrap justify-center gap-2">
             <Button variant="outline" size="sm" asChild>
-              <Link href="/">Back to home</Link>
+              <Link href={hosted ? "/" : basePath || "/"}>Back to home</Link>
             </Button>
             {source ? (
               <Button variant="ghost" size="sm" asChild>

@@ -30,6 +30,7 @@ export function useActiveTab(): string | undefined {
         repository: route.repository,
         ref: route.ref,
         docPath,
+        basePath: route.basePath,
       }),
     };
   }, [asPath, route]);

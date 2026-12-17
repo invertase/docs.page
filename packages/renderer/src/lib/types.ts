@@ -5,7 +5,7 @@ import type { ResolvedDocsRoute } from "./docs-routing";
 /** Route fields used to build public URLs (canonical links, MCP, sitemap). */
 export type PublicDocsPathRoute = Pick<
   ResolvedDocsRoute,
-  "requestMode" | "owner" | "repository" | "ref"
+  "requestMode" | "owner" | "repository" | "ref" | "basePath"
 >;
 
 export type DocsBranding = {
@@ -27,11 +27,17 @@ export type DocsSource = {
 export type DocsBundlePayload = {
   source: DocsSource;
   ref: string;
-  stars: number;
-  forks: number;
-  private: boolean;
+  /** GitHub stats; absent for exports. */
+  stars?: number;
+  forks?: number;
+  private?: boolean;
   baseBranch: string;
   path: string;
+  /**
+   * Repository-relative source file (e.g. `docs/guide/index.md`). Set by
+   * exports; when absent, edit links assume `docs/<path>.mdx`.
+   */
+  filePath?: string;
   config: Config;
   markdown: string;
   docIr: DocIrNode;

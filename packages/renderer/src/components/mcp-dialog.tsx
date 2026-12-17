@@ -6,8 +6,10 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useRendererAdapter } from "../adapter";
 import { useCopy } from "../hooks/use-copy";
 import { useDocPageContext } from "../hooks/use-doc-page-context";
+import { useRequestOrigin } from "../hooks/use-request-origin";
 import { getMcpEndpointUrl } from "../lib/docs-paths";
 import { Button } from "./ui/button";
 import {
@@ -34,13 +36,23 @@ export function McpDialog(props: PropsWithChildren) {
   const ctx = useDocPageContext();
   const { open, setOpen } = useMcpDialog();
 
+  const requestOrigin = useRequestOrigin();
+
   const serverName = useMemo(() => {
+    if (!ctx.route.owner || !ctx.route.repository) {
+      return (
+        (ctx.bundle.config.name ?? "docs")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "docs"
+      );
+    }
     return `${ctx.route.owner}-${ctx.route.repository}`.toLowerCase();
-  }, [ctx.route.owner, ctx.route.repository]);
+  }, [ctx.route.owner, ctx.route.repository, ctx.bundle.config.name]);
 
   const mcpEndpointUrl = useMemo(
-    () => getMcpEndpointUrl(ctx.meta.publicPathRoute, ctx.meta.requestOrigin),
-    [ctx.meta.publicPathRoute, ctx.meta.requestOrigin],
+    () => getMcpEndpointUrl(ctx.meta.publicPathRoute, requestOrigin),
+    [ctx.meta.publicPathRoute, requestOrigin],
   );
 
   return (
@@ -165,10 +177,13 @@ export function McpDialogProvider(props: PropsWithChildren) {
   const [open, setOpen] = useState(false);
   const value = useMemo(() => ({ open, setOpen }), [open]);
 
+  // Static exports have no MCP endpoint; keep the provider for its callers.
+  const { runtimeMode } = useRendererAdapter();
+
   return (
     <Context.Provider value={value}>
       {props.children}
-      <McpDialog />
+      {runtimeMode === "static" ? null : <McpDialog />}
     </Context.Provider>
   );
 }

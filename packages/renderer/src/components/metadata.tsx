@@ -1,5 +1,6 @@
 import { useRendererAdapter } from "../adapter";
 import { useDocPageContext } from "../hooks/use-doc-page-context";
+import { isExternalLink } from "../lib/docs-links";
 import { isDefaultBranchRoute } from "../lib/docs-routing";
 import { toBase64 } from "../lib/utils";
 
@@ -33,9 +34,17 @@ export function Metadata() {
     ? String(bundle.frontmatter.image)
     : bundle.config.socialPreview;
 
-  // Generate an image if not specificed globally or in frontmatter.
-  // TODO: Old had !ctx.preview
-  if (image === undefined) {
+  if (adapter.runtimeMode !== "hosted") {
+    // Exports never call the hosted image service. A configured image is used
+    // as-is when absolute; relative images need a site URL to be absolute.
+    if (typeof image === "string" && !isExternalLink(image)) {
+      image = adapter.siteUrl
+        ? `${adapter.siteUrl}${adapter.resolveAssetSrc(image)}`
+        : undefined;
+    }
+  } else if (image === undefined) {
+    // Generate an image if not specificed globally or in frontmatter.
+    // TODO: Old had !ctx.preview
     // Check Open Graph logo from config.
     let logo = bundle.config.og.logo
       ? adapter.resolveAssetSrc(bundle.config.og.logo)

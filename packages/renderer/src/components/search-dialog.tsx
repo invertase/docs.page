@@ -50,6 +50,10 @@ export default function SearchDialog({ open, onOpenChange, searchUrl }: Props) {
   const { bundle, meta } = useDocPageContext();
   const displayResults = useMemo(() => dedupeSearchResults(results), [results]);
   const dialog = useMcpDialog();
+  const { runtimeMode } = useRendererAdapter();
+  const hasRepository = Boolean(
+    bundle.source.owner && bundle.source.repository,
+  );
 
   useEffect(() => {
     const q = deferredQuery.trim();
@@ -148,7 +152,7 @@ export default function SearchDialog({ open, onOpenChange, searchUrl }: Props) {
                   </span>
                 </CommandItem>
               )}
-              {bundle.config.mcp.enabled && (
+              {bundle.config.mcp.enabled && runtimeMode !== "static" && (
                 <CommandItem
                   onSelect={() => {
                     dialog.setOpen(true);
@@ -158,21 +162,23 @@ export default function SearchDialog({ open, onOpenChange, searchUrl }: Props) {
                   <span>Install MCP</span>
                 </CommandItem>
               )}
-              <CommandItem
-                onSelect={() => {
-                  window.open(
-                    `https://github.com/${bundle.source.owner}/${bundle.source.repository}`,
-                    "_blank",
-                    "noopener,noreferrer",
-                  );
-                }}
-              >
-                <RiGithubFill className="text-muted-foreground" />
-                <span>GitHub</span>
-                <span className="text-muted-foreground">
-                  {bundle.source.owner}/{bundle.source.repository}
-                </span>
-              </CommandItem>
+              {hasRepository ? (
+                <CommandItem
+                  onSelect={() => {
+                    window.open(
+                      `https://github.com/${bundle.source.owner}/${bundle.source.repository}`,
+                      "_blank",
+                      "noopener,noreferrer",
+                    );
+                  }}
+                >
+                  <RiGithubFill className="text-muted-foreground" />
+                  <span>GitHub</span>
+                  <span className="text-muted-foreground">
+                    {bundle.source.owner}/{bundle.source.repository}
+                  </span>
+                </CommandItem>
+              ) : null}
             </CommandGroup>
           )}
 

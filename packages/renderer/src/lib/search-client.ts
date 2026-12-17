@@ -8,6 +8,15 @@ import type {
 type ResultCallback = (rows: SearchRow[]) => void;
 
 let worker: Worker | null = null;
+let workerScriptUrl: string | null = null;
+
+/**
+ * Use a prebuilt worker script instead of the bundler-resolved one. Exports
+ * call this once at startup; the hosted app never does.
+ */
+export function setSearchWorkerUrl(url: string): void {
+  workerScriptUrl = url;
+}
 let currentUrl: string | null = null;
 let workerReady = false;
 const readyQueue: Array<() => void> = [];
@@ -21,10 +30,11 @@ function ensureWorker(url: string): Worker | null {
   if (worker && currentUrl === url) return worker;
 
   if (!worker) {
-    const w = new Worker(
-      new URL("../workers/search.worker.ts", import.meta.url),
-      { type: "module" },
-    );
+    const w = workerScriptUrl
+      ? new Worker(workerScriptUrl, { type: "module" })
+      : new Worker(new URL("../workers/search.worker.ts", import.meta.url), {
+          type: "module",
+        });
 
     w.addEventListener(
       "message",

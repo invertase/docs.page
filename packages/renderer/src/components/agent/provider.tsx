@@ -10,11 +10,14 @@ import {
   useState,
 } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
+import { useRendererAdapter } from "../../adapter";
 import { useDocPageContext } from "../../hooks/use-doc-page-context";
 import {
   getAgentPanelCookieName,
+  getAgentPanelCookieNameForKey,
   getAgentPanelCookiePath,
 } from "../../lib/agent-panel-state";
+import { getSiteIdentity } from "../../lib/site-identity";
 
 type AgentPanelContextValue = {
   open: boolean;
@@ -28,13 +31,16 @@ export const AgentPanelContext = createContext<AgentPanelContextValue | null>(
 
 export function AgentPanelProvider({ children }: { children: ReactNode }) {
   const { meta, bundle, route } = useDocPageContext();
+  const { runtimeMode } = useRendererAdapter();
   const [open, setOpenState] = useState(
     () => meta.hasAgent && meta.initialAgentPanelOpen,
   );
   const cookieName = useMemo(
     () =>
-      getAgentPanelCookieName(bundle.source.owner, bundle.source.repository),
-    [bundle.source.owner, bundle.source.repository],
+      runtimeMode === "hosted"
+        ? getAgentPanelCookieName(bundle.source.owner, bundle.source.repository)
+        : getAgentPanelCookieNameForKey(getSiteIdentity(route, bundle).key),
+    [runtimeMode, bundle, route],
   );
   const cookiePath = useMemo(() => getAgentPanelCookiePath(route), [route]);
 

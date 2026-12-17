@@ -67,6 +67,7 @@ export function resolveInternalDocHref(
     repository: route.repository,
     ref: route.ref,
     docPath,
+    basePath: route.basePath,
   });
 }
 

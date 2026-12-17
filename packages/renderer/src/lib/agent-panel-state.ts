@@ -7,6 +7,11 @@ export function getAgentPanelCookieName(owner: string, repository: string) {
   return `${AGENT_PANEL_COOKIE_PREFIX}_${toCookiePart(owner)}_${toCookiePart(repository)}`;
 }
 
+/** Cookie name for exports, keyed by site identity instead of a repository. */
+export function getAgentPanelCookieNameForKey(key: string) {
+  return `${AGENT_PANEL_COOKIE_PREFIX}_${toCookiePart(key)}`;
+}
+
 export function getAgentPanelCookiePath(
   route: Pick<
     ResolvedDocsRoute,
