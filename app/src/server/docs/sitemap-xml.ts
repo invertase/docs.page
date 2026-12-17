@@ -1,5 +1,4 @@
-import { Readable } from "node:stream";
-import { SitemapStream, streamToPromise } from "sitemap";
+import { buildSitemapXml } from "@docs.page/renderer/publishing";
 import { resolvePublicDocsPublishingContext } from "@/lib/docs-canonical";
 import { buildPublicPathname } from "@/lib/docs-paths";
 import { resolveDocsRoute } from "@/lib/docs-routing";
@@ -47,13 +46,9 @@ export async function buildDocsRepoSitemapXml(args: {
 
     return {
       url: pathname,
-      changefreq: "weekly" as const,
       priority,
     };
   });
 
-  const stream = new SitemapStream({ hostname });
-  const xmlBuffer = await streamToPromise(Readable.from(items).pipe(stream));
-
-  return xmlBuffer.toString();
+  return buildSitemapXml({ hostname, items });
 }

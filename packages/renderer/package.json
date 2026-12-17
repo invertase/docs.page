@@ -13,7 +13,8 @@
     "./config/*": "./src/config/*.ts",
     "./workers/*": "./src/workers/*.ts",
     "./shell": "./src/shell.tsx",
-    "./styles.css": "./src/styles/globals.css"
+    "./styles.css": "./src/styles/globals.css",
+    "./publishing": "./src/publishing/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
@@ -22,6 +23,7 @@
   "dependencies": {
     "@ai-sdk/react": "^3.0.170",
     "@docs.page/mdx-bundler": "workspace:*",
+    "@mjackson/headers": "^0.11.1",
     "@radix-ui/react-collapsible": "^1.1.12",
     "@remixicon/react": "^4.9.0",
     "@streamdown/code": "^1.1.1",
@@ -31,6 +33,7 @@
     "cmdk": "^1.1.1",
     "color": "^5.0.3",
     "flexsearch": "^0.8.212",
+    "gray-matter": "^4.0.3",
     "js-cookie": "^3.0.5",
     "js-yaml": "^4.1.1",
     "lucide-react": "^1.8.0",
@@ -45,6 +48,7 @@
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "shadcn-presets": "^0.4.0",
+    "sitemap": "^9.0.1",
     "streamdown": "^2.5.0",
     "tailwind-merge": "^3.5.0",
     "zod": "^4.3.6"

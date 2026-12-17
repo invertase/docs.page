@@ -1,0 +1,214 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`buildPublishingDocuments extracts titles, descriptions and search text 1`] = `
+[
+  {
+    "content": 
+"
+# Ignored
+
+Hello **world**.
+"
+,
+    "description": "Welcome home.",
+    "path": "index",
+    "pathSegments": undefined,
+    "searchContent": "Ignored Hello world.",
+    "sourceContent": 
+"---
+title: Home
+description: Welcome home.
+---
+
+# Ignored
+
+Hello **world**.
+"
+,
+    "sourcePath": "docs/index.mdx",
+    "title": "Home",
+  },
+  {
+    "content": "Plain page without heading.",
+    "description": "Plain page without heading.",
+    "path": "guide",
+    "pathSegments": [
+      "guide",
+    ],
+    "searchContent": "Plain page without heading.",
+    "sourceContent": "Plain page without heading.",
+    "sourcePath": "docs/guide.mdx",
+    "title": "guide",
+  },
+  {
+    "content": 
+"# Intro [x]
+
+First paragraph with a [link](/a) and \`code\`.
+
+\`\`\`js
+const a = 1;
+\`\`\`
+"
+,
+    "description": "First paragraph with a [link](/a) and \`code\`.",
+    "path": "guide/intro",
+    "pathSegments": [
+      "guide",
+      "intro",
+    ],
+    "searchContent": "Intro [x] First paragraph with a link and .",
+    "sourceContent": 
+"# Intro [x]
+
+First paragraph with a [link](/a) and \`code\`.
+
+\`\`\`js
+const a = 1;
+\`\`\`
+"
+,
+    "sourcePath": "docs/guide/intro.mdx",
+    "title": "Intro [x]",
+  },
+  {
+    "content": "# Nine",
+    "description": "",
+    "path": "z/9",
+    "pathSegments": [
+      "z",
+      "9",
+    ],
+    "searchContent": "Nine",
+    "sourceContent": "# Nine",
+    "sourcePath": "docs/z/9.mdx",
+    "title": "Nine",
+  },
+  {
+    "content": "# Ten",
+    "description": "",
+    "path": "z/10",
+    "pathSegments": [
+      "z",
+      "10",
+    ],
+    "searchContent": "Ten",
+    "sourceContent": "# Ten",
+    "sourcePath": "docs/z/10.mdx",
+    "title": "Ten",
+  },
+]
+`;
+
+exports[`outputs search payload 1`] = `
+{
+  "documents": [
+    {
+      "content": "Ignored Hello world.",
+      "path": "index",
+      "title": "Home",
+    },
+    {
+      "content": "Plain page without heading.",
+      "path": "guide",
+      "title": "guide",
+    },
+    {
+      "content": "Intro [x] First paragraph with a link and .",
+      "path": "guide/intro",
+      "title": "Intro [x]",
+    },
+    {
+      "content": "Nine",
+      "path": "z/9",
+      "title": "Nine",
+    },
+    {
+      "content": "Ten",
+      "path": "z/10",
+      "title": "Ten",
+    },
+  ],
+  "meta": {
+    "fileCount": 5,
+    "resolvedRef": "main",
+    "resolvedSha": "abc",
+    "truncated": false,
+  },
+  "version": 4,
+}
+`;
+
+exports[`outputs llms.txt 1`] = `
+"# Site
+
+About the site.
+
+## Docs
+
+- [Home](https://example.com/docs): Welcome home.
+- [guide](https://example.com/docs/guide): Plain page without heading.
+- [Intro x](https://example.com/docs/guide/intro): First paragraph with a [link](/a) and \`code\`.
+- [Nine](https://example.com/docs/z/9)
+- [Ten](https://example.com/docs/z/10)"
+`;
+
+exports[`outputs llms-full.txt 1`] = `
+"# Site
+
+About the site.
+
+## Docs
+
+### Home
+
+Source: https://example.com/docs
+
+\`\`\`mdx
+
+# Ignored
+
+Hello **world**.
+\`\`\`
+
+### guide
+
+Source: https://example.com/docs/guide
+
+\`\`\`mdx
+Plain page without heading.
+\`\`\`
+
+### Intro x
+
+Source: https://example.com/docs/guide/intro
+
+\`\`\`mdx
+# Intro [x]
+
+First paragraph with a [link](/a) and \`code\`.
+
+\`\`\`js
+const a = 1;
+\`\`\`
+\`\`\`
+
+### Nine
+
+Source: https://example.com/docs/z/9
+
+\`\`\`mdx
+# Nine
+\`\`\`
+
+### Ten
+
+Source: https://example.com/docs/z/10
+
+\`\`\`mdx
+# Ten
+\`\`\`
+"
+`;
+
+exports[`outputs sitemap.xml 1`] = `"<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"><url><loc>https://example.com/docs</loc><changefreq>weekly</changefreq><priority>1.0</priority></url><url><loc>https://example.com/docs/guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url></urlset>"`;

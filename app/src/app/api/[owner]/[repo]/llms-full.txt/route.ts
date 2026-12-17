@@ -1,3 +1,4 @@
+import { buildLlmsFullTxt } from "@docs.page/renderer/publishing";
 import { resolvePublicDocsPublishingContext } from "@/lib/docs-canonical";
 import { buildPublicPathname } from "@/lib/docs-paths";
 import { resolveDocsRoute } from "@/lib/docs-routing";
@@ -73,44 +74,30 @@ export async function GET(req: Request, context: RouteContext) {
     config.description?.trim() ||
     `Documentation for ${ghOwner}/${ghRepo}${route.ref ? ` at ref ${route.ref}` : ""}.`;
 
-  const lines: string[] = [
-    `# ${siteTitle}`,
-    "",
+  const body = buildLlmsFullTxt({
+    siteTitle,
     siteDescription,
-    "",
-    "## Docs",
-    "",
-  ];
+    documents: dataset.documents,
+    hrefFor: (document) => {
+      const docRoute = resolveDocsRoute({
+        owner,
+        repoSegment: repo,
+        path: document.pathSegments,
+        headers: req.headers,
+      });
+      const pathname =
+        buildPublicPathname({
+          requestMode: pathRoute.requestMode,
+          owner: pathRoute.owner,
+          repository: pathRoute.repository,
+          ref: pathRoute.ref,
+          docPath: docRoute.docPath,
+        }) || "/";
+      return `${origin}${pathname.startsWith("/") ? pathname : `/${pathname}`}`;
+    },
+  });
 
-  for (const document of dataset.documents) {
-    const docRoute = resolveDocsRoute({
-      owner,
-      repoSegment: repo,
-      path: document.pathSegments,
-      headers: req.headers,
-    });
-    const pathname =
-      buildPublicPathname({
-        requestMode: pathRoute.requestMode,
-        owner: pathRoute.owner,
-        repository: pathRoute.repository,
-        ref: pathRoute.ref,
-        docPath: docRoute.docPath,
-      }) || "/";
-    const href = `${origin}${pathname.startsWith("/") ? pathname : `/${pathname}`}`;
-    const label = sanitizeMdLinkLabel(document.title);
-
-    lines.push(`### ${label}`);
-    lines.push("");
-    lines.push(`Source: ${href}`);
-    lines.push("");
-    lines.push("```mdx");
-    lines.push(document.content.trimEnd());
-    lines.push("```");
-    lines.push("");
-  }
-
-  const response = new Response(lines.join("\n"), {
+  const response = new Response(body, {
     status: 200,
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
@@ -123,8 +110,4 @@ export async function GET(req: Request, context: RouteContext) {
   }
 
   return response;
-}
-
-function sanitizeMdLinkLabel(text: string) {
-  return text.replace(/[[\]]/g, "");
 }

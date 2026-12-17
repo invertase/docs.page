@@ -1,43 +1,20 @@
+import {
+  buildSearchPayload,
+  type DocsFlexSearchJson,
+} from "@docs.page/renderer/publishing";
 import { buildDocsSourceDataset } from "@/server/docs/source-dataset";
 import type { GitHubDocFileList } from "@/server/github/tree";
 
-export type DocsFlexSearchDoc = {
-  path: string;
-  title: string;
-  content: string;
-};
-
-export type DocsFlexSearchJson = {
-  version: 4;
-  documents: DocsFlexSearchDoc[];
-  meta: {
-    resolvedRef: string;
-    resolvedSha: string;
-    truncated: boolean;
-    fileCount: number;
-  };
-};
+export type {
+  DocsFlexSearchDoc,
+  DocsFlexSearchJson,
+} from "@docs.page/renderer/publishing";
 
 async function buildFlexSearchPayload(
   docList: GitHubDocFileList,
 ): Promise<DocsFlexSearchJson> {
   const dataset = await buildDocsSourceDataset(docList);
-  const documents: DocsFlexSearchDoc[] = dataset.documents.map((document) => ({
-    path: document.path,
-    title: document.title,
-    content: document.searchContent,
-  }));
-
-  return {
-    version: 4,
-    documents,
-    meta: {
-      resolvedRef: dataset.meta.resolvedRef,
-      resolvedSha: dataset.meta.resolvedSha,
-      truncated: dataset.meta.truncated,
-      fileCount: dataset.meta.fileCount,
-    },
-  };
+  return buildSearchPayload(dataset.documents, dataset.meta);
 }
 
 export function emptyDocsFlexSearchPayload(
