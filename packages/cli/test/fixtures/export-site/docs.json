@@ -1,0 +1,39 @@
+{
+  "name": "Fixture Site",
+  "description": "A fixture used by the export end-to-end test.",
+  "logo": { "light": "/assets/logo.svg" },
+  "favicon": "/assets/logo.svg",
+  "social": { "github": "example/site" },
+  "agent": { "limits": { "ip": 1, "repo": 100 } },
+  "redirects": {
+    "/old": "/guide",
+    "/external": "https://example.com/docs",
+    "../../escape": "/guide",
+    "/js": "javascript:alert(1)",
+    "/backslash": "/\\evil.com",
+    "/guide": "/should-not-shadow"
+  },
+  "tabs": [
+    { "id": "docs", "title": "Docs", "href": "/" },
+    { "id": "guide", "title": "Guide", "href": "/guide" }
+  ],
+  "sidebar": [
+    {
+      "group": "Start",
+      "tab": "docs",
+      "pages": [
+        { "title": "Home", "href": "/" },
+        { "title": "Diagram", "href": "/diagram" },
+        { "title": "Plain", "href": "/plain" }
+      ]
+    },
+    {
+      "group": "Guide",
+      "tab": "guide",
+      "pages": [
+        { "title": "Guide", "href": "/guide" },
+        { "title": "Moved", "href": "/guide/moved" }
+      ]
+    }
+  ]
+}

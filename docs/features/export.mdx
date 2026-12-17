@@ -1,0 +1,197 @@
+---
+title: Export and self-host
+description: Build your documentation as a static site or a container and host it anywhere.
+---
+
+`docs export` builds your documentation into a standalone site you can host yourself: on GitHub Pages, Cloudflare Pages, Netlify, any static file host, or in a container. The exported site runs entirely on your own infrastructure.
+
+Use it when you want your docs on your own domain or hosting provider, need docs inside a private network or an air-gapped environment, or want a build artifact for pull request previews.
+
+## Before you begin
+
+- A project with a `docs/` directory containing at least one `.mdx` or `.md` page. `docs.json` (or `docs.yaml`) is optional; without one, the default configuration is used.
+- [Node.js](https://nodejs.org/) 20 or later.
+
+## Export a static site
+
+From your project root:
+
+```bash
+npx @docs.page/cli export
+```
+
+The site is written to `./dist`. To check it in your browser before you deploy:
+
+```bash
+npx @docs.page/cli export --serve
+```
+
+### What you get
+
+| Output | Purpose |
+| --- | --- |
+| `index.html`, `<page>/index.html` | Every page, fully rendered |
+| `index.md`, `<page>.md` | Raw markdown for each page |
+| `404.html` | Not-found page |
+| `search.json` | Search index used by the search dialog |
+| `llms.txt`, `llms-full.txt` | Page index and full content for AI tools |
+| `sitemap.xml` | With `--site-url` only |
+| `robots.txt` | Crawl rules; links the sitemap with `--site-url` |
+| `_redirects`, `_headers` | Redirects and asset headers for Netlify and Cloudflare Pages |
+| `_assets/` | Styles, scripts and your files from `docs/` |
+
+Search, the theme toggle, tabs and Mermaid diagrams work in static exports. The MCP server and Ask AI need a server, so use [server mode](#server-mode) for those.
+
+## Options
+
+```bash
+docs export [source] [flags]
+```
+
+<Property name="source" type="string" optional>
+  A GitHub repository to export instead of the current directory: `owner/repo`, `owner/repo@ref` (or `owner/repo~ref`) for a branch, tag or commit, or `owner/repo#123` for a pull request.
+</Property>
+
+<Property name="--mode" type="static | server" optional>
+  `static` (default) builds a static site. `server` also writes a small Node.js server and a Dockerfile.
+</Property>
+
+<Property name="--out" type="string" optional>
+  Output directory. Defaults to `./dist`. If it isn't empty you're asked before it's replaced; in CI pass `--force`.
+</Property>
+
+<Property name="--force" type="flag" optional>
+  Replace a non-empty output directory without asking.
+</Property>
+
+<Property name="--base-path" type="string" optional>
+  URL path the site is served under, for example `/my-repo` for a GitHub Pages project site.
+</Property>
+
+<Property name="--site-url" type="string" optional>
+  The public origin of the site, for example `https://docs.example.com`. Enables `sitemap.xml`, canonical links and absolute links in `llms.txt`.
+</Property>
+
+<Property name="--ref" type="string" optional>
+  Export a branch, tag or commit of the current repository instead of the working tree.
+</Property>
+
+<Property name="--gh-auth" type="string" optional>
+  GitHub token for exporting a private repository. Falls back to the `GITHUB_TOKEN` environment variable, then the GitHub CLI (`gh auth token`).
+</Property>
+
+<Property name="--serve" type="flag" optional>
+  Serve the output locally after building.
+</Property>
+
+<Property name="--port" type="number" optional>
+  Port for `--serve`. Defaults to `4173`.
+</Property>
+
+<Property name="--no-google-fonts" type="flag" optional>
+  Don't load fonts from Google Fonts; system fonts are used instead. Useful in air-gapped environments.
+</Property>
+
+## Server mode
+
+```bash
+npx @docs.page/cli export --mode server --out ./site
+```
+
+Server mode writes the static site to `public/` and adds a small server (`@docs.page/export-server`) that also provides:
+
+- The [MCP server](/features/mcp-server) at `/mcp`.
+- [Ask AI](/features/ask-ai), when you set an AI provider and key.
+- Raw markdown for requests that send `Accept: text/markdown`.
+- Redirects as HTTP `302` responses.
+
+Run it with Docker:
+
+```bash
+cd site
+docker build -t my-docs .
+docker run -p 3000:3000 my-docs
+```
+
+Or with Node.js:
+
+```bash
+cd site
+npm install
+npm start
+```
+
+### Environment variables
+
+| Variable | Description |
+| --- | --- |
+| `PORT` | Port to listen on. Defaults to `3000`. |
+| `AGENT_PROVIDER` | Enables Ask AI: `openai`, `anthropic`, `google` or `xai`. |
+| `AGENT_API_KEY` | API key for the provider. |
+| `AGENT_SESSION_SECRET` | Secret for Ask AI sessions. Required when you run more than one instance. |
+| `REDIS_URL` | Share Ask AI rate limits between instances. Optional. |
+| `TRUST_PROXY` | Set to `1` behind a proxy that sets `X-Forwarded-For` and `X-Forwarded-Proto`. |
+
+Ask AI uses the `agent.limits` and `agent.models` settings from your `docs.json`. No database or other services are needed.
+
+## Deploy
+
+### GitHub Pages
+
+For a project site at `https://<user>.github.io/<repo>`, export with the repository name as the base path:
+
+```yaml title=".github/workflows/docs.yml"
+name: Docs
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx @docs.page/cli export --base-path /${{ github.event.repository.name }} --force
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+```
+
+### Cloudflare Pages and Netlify
+
+Use `npx @docs.page/cli export --force` as the build command and `dist` as the output directory. Both hosts read the generated `_redirects` and `_headers` files.
+
+### Any static host
+
+Upload the contents of `dist`. Configure the host to serve `404.html` for missing pages.
+
+## Differences from docs.page hosting
+
+| Behavior | docs.page | Export |
+| --- | --- | --- |
+| No `docs.json` | Not found | Uses the default configuration |
+| `.md` pages in search, `llms.txt` and MCP | Not included | Included |
+| Generated social preview images | Created automatically | Only images you set with `socialPreview` or the `image` frontmatter |
+| MCP server and Ask AI | Included | Server mode only |
+| HTML files in `docs/` | Served from GitHub | Not copied |
+
+## Security
+
+The export treats repository content as untrusted, which matters when you export someone else's pull request. Redirects that would leave the output directory or use non-HTTP links are skipped, and HTML files under `docs/` aren't published.
+
+Files from `docs/` are served under `_assets/docs/` with headers that stop them from running scripts. The export server, `--serve`, and hosts that read `_headers` (Netlify, Cloudflare Pages) apply these headers. Hosts that can't set headers, such as GitHub Pages, can't apply them. Don't publish exports of untrusted content, such as pull requests from forks, to those hosts.
+
+## See also
+
+- [CLI reference](/reference/cli#docs-export)
+- [Local preview](/features/local-preview)
+- [Branch preview](/features/branch-preview)

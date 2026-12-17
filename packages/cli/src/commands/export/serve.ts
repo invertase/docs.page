@@ -8,6 +8,7 @@ import {
   stripBasePath,
 } from "@docs.page/export-server/static";
 import chalk from "chalk";
+import { version } from "../../../package.json";
 import { CliError } from "../../lib/errors";
 
 /** Serve an export locally so it can be checked before deploying. */
@@ -83,7 +84,7 @@ async function runExportServer(options: { outDir: string; port: number }) {
     ? [process.execPath, [local, options.outDir]]
     : [
         process.platform === "win32" ? "npx.cmd" : "npx",
-        ["--yes", "@docs.page/export-server", options.outDir],
+        ["--yes", `@docs.page/export-server@${version}`, options.outDir],
       ];
 
   const child = spawn(command, args as string[], {

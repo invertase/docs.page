@@ -25,7 +25,8 @@
     "dev": "bun run src/cli.ts",
     "typecheck": "bun run --cwd ../renderer build:types && bunx tsc -p tsconfig.typecheck.json --noEmit",
     "build": "bun scripts/build.ts",
-    "prepublishOnly": "bun run build"
+    "prepublishOnly": "bun run build",
+    "test:e2e": "bun scripts/e2e-export.ts"
   },
   "dependencies": {
     "@clack/prompts": "^1.5.1",

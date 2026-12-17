@@ -1,6 +1,6 @@
 # @docs.page/cli
 
-Command-line tool for [docs.page](https://docs.page) — initialize projects, validate documentation, preview locally, and manage documentation agents.
+Command-line tool for [docs.page](https://docs.page) — initialize projects, validate documentation, preview locally, export a self-hostable site, and manage documentation agents.
 
 ## Installation
 
@@ -55,6 +55,19 @@ docs preview --no-browser
 ```
 
 Requires a valid `docs.json` (or `docs.yaml`) and at least one `.mdx` file under `docs/`.
+
+### `export`
+
+Build your documentation as a static site you can host anywhere (GitHub Pages, Cloudflare Pages, Netlify, any static host), or with `--mode server` as a small Node.js server with a Dockerfile that adds the MCP endpoint and optional Ask AI.
+
+```bash
+docs export                                  # static site in ./dist
+docs export --base-path /my-repo --serve     # subpath hosting, preview locally
+docs export owner/repo@v2.0.0                # export a GitHub repository at a ref
+docs export --mode server --out ./site       # static site + server + Dockerfile
+```
+
+See the [export documentation](https://use.docs.page/features/export) for all options and deployment recipes.
 
 ### `agent`
 

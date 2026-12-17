@@ -184,6 +184,10 @@
         {
           "title": "CLI",
           "href": "/features/cli"
+        },
+        {
+          "title": "Export and self-host",
+          "href": "/features/export"
         }
       ]
     },

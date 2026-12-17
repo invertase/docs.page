@@ -326,8 +326,76 @@ The CLI prints `Deleted agent for org/name.`
 
 ---
 
+## `docs export`
+
+Build the documentation as a self-hostable static site, or a static site plus a small server.
+
+```bash
+docs export [source] [flags]
+```
+
+<Property name="source" type="string" optional>
+  GitHub repository to export instead of the current directory: `owner/repo`, `owner/repo@ref`, `owner/repo~ref` or `owner/repo#<pull request>`.
+</Property>
+
+<Property name="--mode" type="static | server" optional>
+  Output mode. Defaults to `static`.
+</Property>
+
+<Property name="--out" type="string" optional>
+  Output directory. Defaults to `./dist`.
+</Property>
+
+<Property name="--force" type="flag" optional>
+  Replace a non-empty output directory without asking. Required in non-interactive shells.
+</Property>
+
+<Property name="--base-path" type="string" optional>
+  URL path prefix when the site is served under a subpath.
+</Property>
+
+<Property name="--site-url" type="string" optional>
+  Public origin of the site. Enables `sitemap.xml` and absolute links.
+</Property>
+
+<Property name="--ref" type="string" optional>
+  Export a git ref of the current repository. Can't be combined with `source`.
+</Property>
+
+<Property name="--gh-auth" type="string" optional>
+  GitHub token for private repositories. Falls back to `GITHUB_TOKEN`, then `gh auth token`.
+</Property>
+
+<Property name="--serve" type="flag" optional>
+  Serve the output locally after building.
+</Property>
+
+<Property name="--port" type="number" optional>
+  Port for `--serve`. Defaults to `4173`.
+</Property>
+
+<Property name="--no-google-fonts" type="flag" optional>
+  Use system fonts instead of loading Google Fonts.
+</Property>
+
+Requires a `docs/` directory with at least one `.mdx` or `.md` page. `docs.json` is optional. See [Export and self-host](/features/export) for output details and deployment.
+
+### Errors
+
+| Condition | Message |
+| --- | --- |
+| No `docs/` directory | `No docs/ directory was found in …` |
+| No page files | `No .mdx or .md files were found in …/docs.` |
+| Invalid `docs.json` | `Unable to parse docs.json: …` |
+| Output directory not empty | `<dir> is not empty. Pass --force to overwrite it.` |
+| Both `source` and `--ref` | `Use either a GitHub source argument or --ref, not both.` |
+| Repository not accessible | `Repository or ref not found: … If it is private, pass --gh-auth or set GITHUB_TOKEN.` |
+
+---
+
 ## See also
 
 - [CLI](/features/cli): install, init, preview, check, and agent workflows
 - [Local preview](/features/local-preview): feature overview
+- [Export and self-host](/features/export): static and server exports
 - [HTTP endpoints](/reference/http-endpoints): platform API routes

@@ -141,3 +141,29 @@ Options:
 
 The `gh-token` is used on the server to validate that the user has admin permissions on the `repo` specified. If they do not, they can't add an agent. This token should by default attempt to resolve from the `gh` cli locally. See `resolveGitHubToken` in CLI currently for implementation.
 
+
+### `export`
+
+Builds the documentation as a self-hostable site.
+
+```bash
+docs export [source]
+```
+
+Arguments:
+
+1. `[source]` - optional GitHub repository (`owner/repo`, `owner/repo@ref`, `owner/repo~ref`, `owner/repo#<pr>`). Defaults to the current directory.
+
+Options:
+
+1. `--mode` (`static` | `server`, default `static`) - `server` also emits a Node server package (`@docs.page/export-server`), `manifest.json`, the text sources and a Dockerfile.
+2. `--out` (string, default `./dist`) - output directory. Prompts before replacing a non-empty directory; non-interactive runs require `--force`.
+3. `--force` (bool) - replace a non-empty output directory.
+4. `--base-path` (string) - URL prefix for subpath hosting.
+5. `--site-url` (string) - public origin; enables `sitemap.xml`, canonical links and absolute `llms.txt` links.
+6. `--ref` (string) - export a git ref of the current repository (via `git archive`).
+7. `--gh-auth` (string) - token for private repositories; falls back to `GITHUB_TOKEN`, then `gh auth token`.
+8. `--serve` (bool) and `--port` (number, default 4173) - serve the output locally.
+9. `--no-google-fonts` (bool) - don't link Google Fonts.
+
+The page tree is rendered with `@docs.page/renderer` (shared with the hosted app) and hydrated by prebuilt browser assets in `dist/export-assets/`, so the user's machine needs no bundler. The export implementation is loaded lazily so other commands stay fast.
