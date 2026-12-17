@@ -157,8 +157,11 @@
       "name": "@docs.page/renderer",
       "version": "0.1.0",
       "dependencies": {
+        "clsx": "^2.1.1",
+        "flexsearch": "^0.8.212",
         "js-yaml": "^4.1.1",
         "shadcn-presets": "^0.4.0",
+        "tailwind-merge": "^3.5.0",
         "zod": "^4.3.6",
       },
       "devDependencies": {

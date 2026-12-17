@@ -7,15 +7,19 @@
     ".": "./src/index.ts",
     "./core": "./src/core/index.ts",
     "./config/*": "./src/config/*.ts",
-    "./lib/*": "./src/lib/*.ts"
+    "./lib/*": "./src/lib/*.ts",
+    "./workers/*": "./src/workers/*.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test": "bun test"
   },
   "dependencies": {
+    "clsx": "^2.1.1",
+    "flexsearch": "^0.8.212",
     "js-yaml": "^4.1.1",
     "shadcn-presets": "^0.4.0",
+    "tailwind-merge": "^3.5.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
