@@ -6,8 +6,11 @@
   "exports": {
     ".": "./src/index.ts",
     "./core": "./src/core/index.ts",
-    "./config/*": "./src/config/*.ts",
+    "./adapter": "./src/adapter.tsx",
+    "./components/*": "./src/components/*.tsx",
+    "./hooks/*": "./src/hooks/*.ts",
     "./lib/*": "./src/lib/*.ts",
+    "./config/*": "./src/config/*.ts",
     "./workers/*": "./src/workers/*.ts"
   },
   "scripts": {
@@ -15,16 +18,47 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@ai-sdk/react": "^3.0.170",
+    "@docs.page/mdx-bundler": "workspace:*",
+    "@radix-ui/react-collapsible": "^1.1.12",
+    "@remixicon/react": "^4.9.0",
+    "@streamdown/code": "^1.1.1",
+    "ai": "^6.0.168",
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "color": "^5.0.3",
     "flexsearch": "^0.8.212",
+    "js-cookie": "^3.0.5",
     "js-yaml": "^4.1.1",
+    "lucide-react": "^1.8.0",
+    "mermaid": "^11.15.0",
+    "next-themes": "^0.4.6",
+    "radix-ui": "^1.4.3",
+    "react-hotkeys-hook": "^5.2.4",
+    "react-markdown": "^10.1.0",
+    "react-medium-image-zoom": "^5.4.5",
+    "react-resizable-panels": "^4.10.0",
+    "rehype-raw": "^7.0.0",
+    "rehype-sanitize": "^6.0.0",
+    "remark-gfm": "^4.0.1",
     "shadcn-presets": "^0.4.0",
+    "streamdown": "^2.5.0",
     "tailwind-merge": "^3.5.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "@types/js-cookie": "^3.0.6",
     "@types/js-yaml": "^4.0.9",
-    "@types/node": "^25.9.2"
+    "@types/node": "^25.9.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "peerDependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
   }
 }

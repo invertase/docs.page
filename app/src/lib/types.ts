@@ -1,18 +1,11 @@
-import type { DocsNotFoundPageData } from "@/components/docs-not-found";
-import type { DocsBundlePayload } from "./docs-bundle-api";
-import type { PublicDocsPathRoute } from "./docs-canonical";
-import type { ResolvedDocsRoute } from "./docs-routing";
+import type { DocsNotFoundContent } from "@docs.page/renderer/components/docs-not-found";
+import type { DocPageProps } from "@docs.page/renderer/lib/types";
+import type { DocsDebugDetailsProps } from "@/components/docs-debug";
 
-export type DocPageProps = {
-  kind: "doc" | "debug";
-  route: ResolvedDocsRoute;
-  bundle: DocsBundlePayload;
-  meta: {
-    hasAgent: boolean;
-    initialAgentPanelOpen: boolean;
-    requestOrigin: string;
-    publicPathRoute: PublicDocsPathRoute;
-  };
+export type { DocPageProps } from "@docs.page/renderer/lib/types";
+
+export type DocsNotFoundPageData = DocsNotFoundContent & {
+  debug?: DocsDebugDetailsProps;
 };
 
 export type ErrorPageProps = {

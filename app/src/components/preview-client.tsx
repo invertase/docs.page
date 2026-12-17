@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Docs } from "@/components/docs";
+import { NextRendererAdapterProvider } from "@/components/next-renderer-adapter";
 import {
   Empty,
   EmptyContent,
@@ -288,10 +289,12 @@ export function PreviewClient() {
 
   return (
     <>
-      <DocPageContext.Provider value={previewDocProps}>
-        <Docs />
-        <Preset />
-      </DocPageContext.Provider>
+      <NextRendererAdapterProvider bundle={previewDocProps.bundle}>
+        <DocPageContext.Provider value={previewDocProps}>
+          <Docs />
+          <Preset />
+        </DocPageContext.Provider>
+      </NextRendererAdapterProvider>
     </>
   );
 }

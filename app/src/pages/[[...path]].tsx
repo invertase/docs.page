@@ -9,6 +9,7 @@ import {
 import { DocsNotFoundPage } from "@/components/docs-not-found";
 import { Homepage } from "@/components/homepage";
 import { SiteNotFoundPage } from "@/components/homepage/not-found";
+import { NextRendererAdapterProvider } from "@/components/next-renderer-adapter";
 import { Preset } from "@/components/preset";
 import { DocPageContext } from "@/hooks/use-doc-page-context";
 import { buildAgentMarkdownResponse } from "@/lib/agent-docs-index";
@@ -524,7 +525,11 @@ export default function RepoDocsCatchAllPage(
       return <DocsDebugDetails {...debug} />;
     }
 
-    return <DocsNotFoundPage {...notFound} />;
+    return (
+      <NextRendererAdapterProvider bundle={null}>
+        <DocsNotFoundPage {...notFound} />
+      </NextRendererAdapterProvider>
+    );
   }
 
   if (props.kind === "error") {
@@ -540,11 +545,11 @@ export default function RepoDocsCatchAllPage(
   }
 
   return (
-    <>
+    <NextRendererAdapterProvider bundle={props.bundle}>
       <DocPageContext.Provider value={props}>
         {props.kind === "debug" ? <DocsDebug /> : <Docs />}
         <Preset />
       </DocPageContext.Provider>
-    </>
+    </NextRendererAdapterProvider>
   );
 }

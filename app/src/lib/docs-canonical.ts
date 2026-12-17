@@ -1,4 +1,5 @@
 import type { IncomingHttpHeaders } from "node:http";
+import type { PublicDocsPathRoute } from "@docs.page/renderer/lib/types";
 import { getCustomDomain } from "@/lib/custom-domain";
 import {
   getDocsEnvironment,
@@ -33,10 +34,7 @@ export function resolveCanonicalUrl(
   return new URL(route.canonicalPathname, getPublicDocsSiteBase()).toString();
 }
 
-export type PublicDocsPathRoute = Pick<
-  ResolvedDocsRoute,
-  "requestMode" | "owner" | "repository" | "ref"
->;
+export type { PublicDocsPathRoute };
 
 /** Path routing for public URLs — mirrors {@link resolveCanonicalUrl} link behavior. */
 export function getPublicDocsPathRoute(

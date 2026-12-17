@@ -1,12 +1,2 @@
-import { useDocHref } from "@/hooks/use-doc-href";
-import { useDocPageContext } from "@/hooks/use-doc-page-context";
-import { isDocHrefActive } from "@/lib/docs-nav";
-
-export function useDocHrefMeta(href: string) {
-  const { bundle, route } = useDocPageContext();
-
-  return {
-    href: useDocHref(href),
-    isActive: isDocHrefActive(route, href, bundle.config.locales),
-  };
-}
+// Moved to @docs.page/renderer; re-exported so existing imports keep working.
+export * from "@docs.page/renderer/hooks/use-doc-href-meta";

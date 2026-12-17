@@ -1,12 +1,2 @@
-import { useContext } from "react";
-import { AgentPanelContext } from "@/components/agent/provider";
-
-export function useAgentPanel() {
-  const context = useContext(AgentPanelContext);
-
-  if (!context) {
-    throw new Error("useAgentPanel must be used within an AgentPanelProvider");
-  }
-
-  return context;
-}
+// Moved to @docs.page/renderer; re-exported so existing imports keep working.
+export * from "@docs.page/renderer/hooks/use-agent-panel";

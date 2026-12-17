@@ -12,6 +12,9 @@ const { DocPageContext } = await import("@/hooks/use-doc-page-context");
 const { TooltipProvider } = await import("@/components/ui/tooltip");
 const { SidebarProvider } = await import("@/components/ui/sidebar");
 const { buildPublicPathname } = await import("@/lib/docs-paths");
+const { NextRendererAdapterProvider } = await import(
+  "@/components/next-renderer-adapter"
+);
 
 import type { DocsRequestMode } from "@/lib/docs-routing";
 import type { DocPageProps } from "@/lib/types";
@@ -91,10 +94,12 @@ function renderPage(props: DocPageProps) {
   return renderToStaticMarkup(
     <TooltipProvider>
       <SidebarProvider className="w-full">
-        <DocPageContext.Provider value={props}>
-          <Docs />
-          <Preset />
-        </DocPageContext.Provider>
+        <NextRendererAdapterProvider bundle={props.bundle}>
+          <DocPageContext.Provider value={props}>
+            <Docs />
+            <Preset />
+          </DocPageContext.Provider>
+        </NextRendererAdapterProvider>
       </SidebarProvider>
     </TooltipProvider>,
   );
@@ -141,14 +146,16 @@ describe("hosted docs render (locked output)", () => {
   test("not found page", () => {
     setAsPath("/fixture/docs/missing");
     const html = renderToStaticMarkup(
-      <DocsNotFoundPage
-        title="Page not found"
-        description="Missing page"
-        branding={{
-          name: "Fixture Docs",
-          logo: { light: "https://example.com/logo.png" },
-        }}
-      />,
+      <NextRendererAdapterProvider bundle={null}>
+        <DocsNotFoundPage
+          title="Page not found"
+          description="Missing page"
+          branding={{
+            name: "Fixture Docs",
+            logo: { light: "https://example.com/logo.png" },
+          }}
+        />
+      </NextRendererAdapterProvider>,
     );
     expect(html).toMatchSnapshot();
   });
