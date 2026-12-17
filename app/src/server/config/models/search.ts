@@ -1,16 +1,3 @@
-import { z } from "zod";
-
-export default z
-  .object({
-    docsearch: z
-      .object({
-        appId: z.string().catch(""),
-        apiKey: z.string().catch(""),
-        indexName: z.string().catch(""),
-      })
-      .optional()
-      .catch(undefined),
-  })
-  .catch({
-    docsearch: undefined,
-  });
+// Moved to @docs.page/renderer; re-exported so existing imports keep working.
+export * from "@docs.page/renderer/config/models/search";
+export { default } from "@docs.page/renderer/config/models/search";

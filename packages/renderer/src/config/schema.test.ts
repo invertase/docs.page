@@ -1,11 +1,5 @@
-import { describe, expect, mock, test } from "bun:test";
-
-// The config schema transitively imports the theme model, which pulls in
-// `@/lib/fonts` (next/font/google). That module only loads inside the Next.js
-// bundler, so stub it before importing the schema under `bun test`.
-mock.module("@/lib/fonts", () => ({ fonts: {} }));
-
-const { ConfigSchema } = await import("./schema");
+import { describe, expect, test } from "bun:test";
+import { ConfigSchema } from "./schema";
 
 describe("ConfigSchema redirects", () => {
   test("parses a redirects map of string -> string", () => {

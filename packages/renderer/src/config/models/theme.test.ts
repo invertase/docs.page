@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { FONT_KEYS } from "../fonts";
 
-// `@/lib/fonts` (next/font/google) only loads inside the Next.js bundler, so
-// read the font declarations from the source instead. `theme.ts` maps each
+// The hosted app's `lib/fonts.ts` (next/font/google) only loads inside the
+// Next.js bundler, so read the font declarations from the source instead. `theme.ts` maps each
 // preset font key to `var(--font-${key})`, so every font must declare that
 // variable.
 const source = readFileSync(
-  join(import.meta.dir, "../../../lib/fonts.ts"),
+  join(import.meta.dir, "../../../../../app/src/lib/fonts.ts"),
   "utf8",
 );
 
@@ -35,5 +36,13 @@ describe("theme preset font mapping", () => {
     name,
   }) => {
     expect(declaredVariables.get(name)).toBe(`--font-${key}`);
+  });
+});
+
+describe("renderer font metadata", () => {
+  test("matches the hosted next/font declarations", () => {
+    expect([...FONT_KEYS].sort()).toEqual(
+      presetFonts.map(({ key }) => key).sort(),
+    );
   });
 });

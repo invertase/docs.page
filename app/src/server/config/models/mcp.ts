@@ -1,9 +1,3 @@
-import { z } from "zod";
-
-export default z
-  .object({
-    enabled: z.boolean().optional().catch(true),
-  })
-  .catch({
-    enabled: true,
-  });
+// Moved to @docs.page/renderer; re-exported so existing imports keep working.
+export * from "@docs.page/renderer/config/models/mcp";
+export { default } from "@docs.page/renderer/config/models/mcp";

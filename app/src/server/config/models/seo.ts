@@ -1,9 +1,3 @@
-import { z } from "zod";
-
-export default z
-  .object({
-    noindex: z.boolean().catch(false),
-  })
-  .catch({
-    noindex: false,
-  });
+// Moved to @docs.page/renderer; re-exported so existing imports keep working.
+export * from "@docs.page/renderer/config/models/seo";
+export { default } from "@docs.page/renderer/config/models/seo";

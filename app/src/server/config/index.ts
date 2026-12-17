@@ -1,27 +1,2 @@
-import yaml from "js-yaml";
-import { type Config, ConfigSchema } from "./schema";
-import { V1ConfigSchema } from "./v1.schema";
-
-export type { Config } from "./schema";
-
-export function parseConfig(configs: { json?: string; yaml?: string }): Config {
-  let parsedConfig: object = {};
-
-  if (configs.json) {
-    parsedConfig = JSON.parse(configs.json);
-  } else if (configs.yaml) {
-    parsedConfig = yaml.load(configs.yaml) as object;
-  }
-
-  const isV1Schema =
-    ("logo" in parsedConfig && typeof parsedConfig.logo === "string") ||
-    ("theme" in parsedConfig && typeof parsedConfig.theme === "string");
-
-  if (isV1Schema) {
-    return V1ConfigSchema.parse(parsedConfig);
-  }
-
-  return ConfigSchema.parse(parsedConfig);
-}
-
-export const defaultConfig = ConfigSchema.parse({});
+// Moved to @docs.page/renderer; re-exported so existing imports keep working.
+export * from "@docs.page/renderer/config/index";

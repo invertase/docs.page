@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   reactCompiler: true,
   devIndicators: false,
-  transpilePackages: ["@docs.page/mdx-bundler"],
+  transpilePackages: ["@docs.page/mdx-bundler", "@docs.page/renderer"],
   turbopack: {
     rules: {
       "*.wgsl": {

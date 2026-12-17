@@ -1,19 +1,3 @@
-import { z } from "zod";
-
-export default z
-  .union([
-    z.string().min(1),
-    z.object({
-      light: z.string().optional(),
-      dark: z.string().optional(),
-    }),
-  ])
-  .optional()
-  .catch(undefined)
-  .transform((value) => {
-    if (typeof value === "string") {
-      return { light: value, dark: value };
-    }
-
-    return value;
-  });
+// Moved to @docs.page/renderer; re-exported so existing imports keep working.
+export * from "@docs.page/renderer/config/models/favicon";
+export { default } from "@docs.page/renderer/config/models/favicon";

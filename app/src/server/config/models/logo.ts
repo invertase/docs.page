@@ -1,11 +1,3 @@
-import { z } from "zod";
-
-export default z
-  .object({
-    light: z.string().optional(),
-    dark: z.string().optional(),
-  })
-  .catch({
-    light: undefined,
-    dark: undefined,
-  });
+// Moved to @docs.page/renderer; re-exported so existing imports keep working.
+export * from "@docs.page/renderer/config/models/logo";
+export { default } from "@docs.page/renderer/config/models/logo";
