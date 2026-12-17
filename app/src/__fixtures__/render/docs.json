@@ -1,0 +1,53 @@
+{
+  "name": "Fixture Docs",
+  "description": "Fixture used to lock rendered output.",
+  "logo": {
+    "light": "/assets/logo-light.png",
+    "dark": "https://example.com/logo-dark.png"
+  },
+  "favicon": "/assets/favicon.png",
+  "theme": {
+    "primary": "#E69135"
+  },
+  "social": {
+    "x": "fixture",
+    "github": "fixture/docs"
+  },
+  "banner": {
+    "message": "Fixture banner",
+    "href": "/guide"
+  },
+  "header": {
+    "links": [
+      { "title": "Blog", "href": "https://example.com/blog", "cta": true }
+    ]
+  },
+  "anchors": [{ "icon": "book", "title": "Guides", "href": "/guide" }],
+  "scripts": {
+    "googleAnalytics": "G-FIXTURE",
+    "googleSiteVerification": "verify-fixture",
+    "plausible": true
+  },
+  "variables": {
+    "version": "1.2.3"
+  },
+  "tabs": [
+    { "id": "docs", "title": "Docs", "href": "/" },
+    { "id": "reference", "title": "Reference", "href": "/reference" }
+  ],
+  "sidebar": [
+    {
+      "group": "Getting started",
+      "tab": "docs",
+      "pages": [
+        { "title": "Overview", "href": "/", "icon": "house" },
+        { "title": "Guide", "href": "/guide" }
+      ]
+    },
+    {
+      "group": "Reference",
+      "tab": "reference",
+      "pages": [{ "title": "API", "href": "/reference" }]
+    }
+  ]
+}

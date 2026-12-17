@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import type { ResolvedDocsRoute } from "@/lib/docs-routing";
 import {
@@ -8,8 +8,16 @@ import {
 
 // Force the production docs base so destination assertions are deterministic
 // (see getPublicDocsSiteBase / getDocsEnvironment).
+const originalNodeEnv = process.env.NODE_ENV;
+
 beforeAll(() => {
   process.env.NODE_ENV = "production";
+});
+
+// Restore so later test files (e.g. React SSR snapshots) don't load React's
+// production JSX runtime under a dev-compiled test file.
+afterAll(() => {
+  process.env.NODE_ENV = originalNodeEnv;
 });
 
 function makeRoute(
