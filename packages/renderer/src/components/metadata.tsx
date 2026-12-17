@@ -34,7 +34,7 @@ export function Metadata() {
     ? String(bundle.frontmatter.image)
     : bundle.config.socialPreview;
 
-  if (adapter.runtimeMode !== "hosted") {
+  if (!adapter.hosted) {
     // Exports never call the hosted image service. A configured image is used
     // as-is when absolute; relative images need a site URL to be absolute.
     if (typeof image === "string" && !isExternalLink(image)) {
@@ -71,8 +71,7 @@ export function Metadata() {
       repository,
     });
 
-    // TODO: Change me when we go live!
-    image = `https://docspage-production.up.railway.app/api/og?params=${toBase64(params)}`;
+    image = adapter.hosted.socialImageUrl(toBase64(params));
   }
 
   const faviconLight = bundle.config.favicon?.light

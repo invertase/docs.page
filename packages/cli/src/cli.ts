@@ -4,6 +4,7 @@ import { Command, Option } from "commander";
 import { version } from "../package.json";
 import { registerAgentCommand } from "./commands/agent";
 import { registerCheckCommand } from "./commands/check";
+import { registerExportCommand } from "./commands/export";
 import { registerInitCommand } from "./commands/init";
 import { registerPreviewCommand } from "./commands/preview";
 import { DEFAULT_API_BASE_URL } from "./lib/api";
@@ -22,5 +23,6 @@ registerInitCommand(program);
 registerCheckCommand(program);
 registerPreviewCommand(program);
 registerAgentCommand(program);
+registerExportCommand(program);
 
 program.parseAsync(process.argv).catch(handleCliError);

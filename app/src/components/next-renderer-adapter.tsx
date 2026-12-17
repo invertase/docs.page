@@ -12,6 +12,7 @@ import NextLink from "next/link";
 import Router, { useRouter } from "next/router";
 import Script from "next/script";
 import { type ReactNode, useMemo } from "react";
+import { hostedBranding } from "@/components/hosted-branding";
 
 const NProgress = dynamic(() => import("@/components/nprogress"), {
   ssr: false,
@@ -45,6 +46,7 @@ export function createNextRendererAdapter(
     basePath: "",
     agentApiPath: "/api/agent",
     plausibleDomain: undefined,
+    hosted: hostedBranding,
     Link: NextAdapterLink,
     Head,
     Script,

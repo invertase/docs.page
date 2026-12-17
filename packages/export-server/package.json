@@ -1,0 +1,38 @@
+{
+  "name": "@docs.page/export-server",
+  "description": "Runtime for self-hosted docs.page exports (docs export --mode server).",
+  "version": "2.2.0",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/invertase/docs.page.git",
+    "directory": "packages/export-server"
+  },
+  "type": "module",
+  "bin": {
+    "docs-export-server": "./dist/server.js"
+  },
+  "exports": {
+    "./static": "./src/static.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "prepublishOnly": "bun run build"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@docs.page/renderer": "workspace:*",
+    "@types/bun": "latest",
+    "@types/node": "^25.9.2"
+  }
+}

@@ -9,6 +9,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./sanitize-html": {
+      "types": "./src/docs-ir/sanitize-html.ts",
+      "default": "./src/docs-ir/sanitize-html.ts"
     }
   },
   "scripts": {

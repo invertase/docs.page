@@ -29,7 +29,7 @@ const links: Record<string, (value: string) => string> = {
 
 export function Footer() {
   const ctx = useDocPageContext();
-  const { runtimeMode } = useRendererAdapter();
+  const { hosted } = useRendererAdapter();
   const socials = Object.entries(ctx.bundle.config?.social || {});
 
   const params = new URLSearchParams();
@@ -60,51 +60,17 @@ export function Footer() {
       );
     });
 
-  if (runtimeMode !== "hosted") {
-    const name = ctx.bundle.config.name?.trim();
-    return (
-      <footer className="py-12 border-t flex text-muted-foreground">
-        <div className="font-mono text-sm flex items-center gap-1.5">
-          {name ? <span>{name}</span> : null}
-        </div>
-        <div className="flex-1 flex items-center justify-end gap-0.5">
-          {sorted}
-        </div>
-      </footer>
-    );
-  }
+  const name = ctx.bundle.config.name?.trim();
 
   return (
     <footer className="py-12 border-t flex text-muted-foreground">
-      <div className="font-mono text-sm flex items-center gap-1.5">
-        <a
-          href={`https://docs.page?${params.toString()}`}
-          className="underline underline-offset-5 hover:text-foreground"
-        >
-          docs.page
-        </a>
-        <span className="text-muted-foreground">by</span>
-        <a
-          href={`https://invertase.io?${params.toString()}`}
-          className="underline underline-offset-5 hover:text-foreground"
-        >
-          Invertase
-        </a>
-        <span className="text-muted-foreground">&middot;</span>
-        <a
-          href="https://use.docs.page/legal/privacy"
-          className="underline underline-offset-5 hover:text-foreground"
-        >
-          Privacy
-        </a>
-        <span className="text-muted-foreground">&middot;</span>
-        <a
-          href="https://use.docs.page/legal/terms"
-          className="underline underline-offset-5 hover:text-foreground"
-        >
-          Terms
-        </a>
-      </div>
+      {hosted ? (
+        <hosted.FooterCredits utmParams={params.toString()} />
+      ) : (
+        <div className="font-mono text-sm flex items-center gap-1.5">
+          {name ? <span>{name}</span> : null}
+        </div>
+      )}
       <div className="flex-1 flex items-center justify-end gap-0.5">
         {sorted}
       </div>

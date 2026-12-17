@@ -19,6 +19,16 @@ export type RendererLinkProps = Omit<ComponentProps<"a">, "href"> & {
   prefetch?: boolean;
 };
 
+/** docs.page-specific pieces, provided only by the hosted app. */
+export type HostedBranding = {
+  /** URL of the generated social image for the given base64 params. */
+  socialImageUrl: (params: string) => string;
+  /** Fallback icon on the not-found page. */
+  logoIconSrc: string;
+  /** Footer credits (product and legal links). */
+  FooterCredits: ComponentType<{ utmParams: string }>;
+};
+
 export type RendererScriptProps = {
   src?: string;
   id?: string;
@@ -42,6 +52,8 @@ export type RendererAdapter = {
   searchWorkerUrl?: string;
   /** Path of the Ask AI endpoint. */
   agentApiPath: string;
+  /** Hosted docs.page branding; undefined for exports. */
+  hosted?: HostedBranding;
   /** Plausible `data-domain`. Undefined disables Plausible. */
   plausibleDomain?: string;
   Link: ComponentType<RendererLinkProps>;

@@ -1,0 +1,16 @@
+{
+  // Type-checks the CLI (including the browser entry for exports) against the
+  // renderer's emitted declarations, so renderer source isn't re-checked under
+  // the CLI's stricter compiler flags. `bun build` uses tsconfig.json.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@docs.page/renderer": ["../renderer/dist/types/index.d.ts"],
+      "@docs.page/renderer/core": ["../renderer/dist/types/core/index.d.ts"],
+      "@docs.page/renderer/*": ["../renderer/dist/types/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["node_modules", "**/*.test.ts", "**/*.test.tsx"]
+}

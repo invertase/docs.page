@@ -14,6 +14,11 @@ export function useSourceUrl(): string | null {
     return null;
   }
 
+  // Exports of a pull request don't know the head branch to edit.
+  if (ctx.bundle.filePath && source.type === "PR") {
+    return null;
+  }
+
   const editRef =
     (source.type === "branch" || source.type === "PR") &&
     source.ref &&

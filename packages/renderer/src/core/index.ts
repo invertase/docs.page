@@ -6,6 +6,7 @@ export * from "../config";
 export * from "../config/fonts";
 export * from "../lib/config-tab";
 export * from "../lib/docs-links";
+export * from "../lib/docs-nav";
 export * from "../lib/docs-paths";
 export * from "../lib/docs-routing";
 export * from "./export-redirects";

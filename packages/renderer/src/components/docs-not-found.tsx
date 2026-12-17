@@ -19,14 +19,8 @@ export type DocsNotFoundContent = {
   branding?: DocsBranding;
 };
 
-function NotFoundLogo({
-  branding,
-  hosted,
-}: {
-  branding?: DocsBranding;
-  hosted: boolean;
-}) {
-  const { resolveAssetSrc } = useRendererAdapter();
+function NotFoundLogo({ branding }: { branding?: DocsBranding }) {
+  const { resolveAssetSrc, hosted } = useRendererAdapter();
   const light = branding?.logo?.light
     ? resolveAssetSrc(branding.logo.light)
     : undefined;
@@ -64,7 +58,7 @@ function NotFoundLogo({
   return (
     <EmptyMedia variant="icon">
       {hosted ? (
-        <img src="/_docs.page/logo-icon.svg" alt="" />
+        <img src={hosted.logoIconSrc} alt="" />
       ) : (
         <RiFileSearchLine aria-hidden="true" />
       )}
@@ -78,8 +72,7 @@ export function DocsNotFoundPage({
   source,
   branding,
 }: DocsNotFoundContent = {}) {
-  const { Head, Link, runtimeMode, basePath } = useRendererAdapter();
-  const hosted = runtimeMode === "hosted";
+  const { Head, Link, hosted, basePath } = useRendererAdapter();
   const titleSuffix = branding?.name
     ? ` | ${branding.name}`
     : hosted
@@ -93,7 +86,7 @@ export function DocsNotFoundPage({
       <main className="flex min-h-svh flex-1 items-center justify-center px-6 py-16">
         <Empty className="max-w-lg border-none">
           <EmptyHeader>
-            <NotFoundLogo branding={branding} hosted={hosted} />
+            <NotFoundLogo branding={branding} />
             <EmptyTitle className="text-2xl">{title}</EmptyTitle>
             <EmptyDescription
               className="[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground"

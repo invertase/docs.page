@@ -1,4 +1,5 @@
-import { docsHtmlSchema } from "@docs.page/mdx-bundler";
+// Subpath import keeps the Shiki highlighter out of browser bundles.
+import { docsHtmlSchema } from "@docs.page/mdx-bundler/sanitize-html";
 import type { ComponentProps } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeRaw from "rehype-raw";

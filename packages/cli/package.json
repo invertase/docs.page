@@ -23,8 +23,8 @@
   },
   "scripts": {
     "dev": "bun run src/cli.ts",
-    "typecheck": "bunx tsc --noEmit",
-    "build": "rm -rf dist && bun build ./src/cli.ts --outdir ./dist --target node --format esm --minify",
+    "typecheck": "bun run --cwd ../renderer build:types && bunx tsc -p tsconfig.typecheck.json --noEmit",
+    "build": "bun scripts/build.ts",
     "prepublishOnly": "bun run build"
   },
   "dependencies": {
@@ -44,10 +44,22 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
+    "@docs.page/export-server": "workspace:*",
     "@docs.page/mdx-bundler": "workspace:*",
+    "@docs.page/renderer": "workspace:*",
+    "@tailwindcss/cli": "4.2.3",
+    "@types/bun": "latest",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^25.9.2",
-    "@types/ws": "^8.5.13"
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/ws": "^8.5.13",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "react-medium-image-zoom": "^5.4.5",
+    "streamdown": "^2.5.0",
+    "tailwindcss": "4.2.3",
+    "tar": "^7.5.2"
   },
   "peerDependencies": {
     "typescript": "^5"
