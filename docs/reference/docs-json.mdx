@@ -30,8 +30,6 @@ These keys validate in `docs.json` and appear in [`/schema.json`](https://docs.p
 
 | Field | Validates | Applied | Workaround |
 | --- | --- | --- | --- |
-| `theme.defaultTheme` | yes | no | Readers use the platform default starting mode; they can still toggle light/dark in the header |
-| `header.showThemeToggle` | yes | no | Theme toggle always renders on hosted sites |
 | `header.showGitHubCard` | yes | no | GitHub link always renders on hosted sites |
 | `header.links[].locale` | yes | no | All configured links render on every locale |
 
@@ -114,10 +112,6 @@ See [Theme](/features/theme) and [Header](/features/header) for behavior that is
 
 ## theme
 
-<Info>
-  **Schema only:** `theme.defaultTheme` validates in `docs.json` but is not applied by the theme provider yet. See [Schema-only fields](#schema-only-fields).
-</Info>
-
 <Accordion title="theme fields">
   <Property name="theme.preset" type="string">
     Shadcn preset code that maps to theme CSS variables. See [Theme](/features/theme).
@@ -143,15 +137,19 @@ See [Theme](/features/theme) and [Header](/features/header) for behavior that is
     Page background in dark mode.
   </Property>
 
-  <Property name="theme.defaultTheme" type="&quot;light&quot; | &quot;dark&quot;">
-    **Schema only.** Pin the starting light or dark mode. Not applied yet; see [Schema-only fields](#schema-only-fields).
+  <Property name="theme.defaultTheme" type="&quot;light&quot; | &quot;dark&quot;" optional>
+    Starting mode for readers who have not picked one with the header toggle. When omitted, the site follows the reader's operating system setting. Ignored when `theme.forcedTheme` is set.
+  </Property>
+
+  <Property name="theme.forcedTheme" type="&quot;light&quot; | &quot;dark&quot;" optional>
+    Lock the site to one mode. Overrides `theme.defaultTheme` and any mode the reader picked earlier, and hides the header theme toggle regardless of `header.showThemeToggle`.
   </Property>
 </Accordion>
 
 ## header
 
 <Info>
-  **Schema only:** `header.showThemeToggle`, `header.showGitHubCard`, and `header.links[].locale` validate in `docs.json` but are not applied by the header renderer yet. Theme toggle and GitHub link always render on hosted sites. See [Schema-only fields](#schema-only-fields).
+  **Schema only:** `header.showGitHubCard` and `header.links[].locale` validate in `docs.json` but are not applied by the header renderer yet. The GitHub link always renders on hosted sites. See [Schema-only fields](#schema-only-fields).
 </Info>
 
 <Accordion title="header fields">
@@ -160,7 +158,7 @@ See [Theme](/features/theme) and [Header](/features/header) for behavior that is
   </Property>
 
   <Property name="header.showThemeToggle" type="boolean" optional>
-    **Schema only.** Hide the theme toggle when `false`. Not applied yet; see [Schema-only fields](#schema-only-fields).
+    Show the light/dark toggle in the header. Default: `true`. The toggle is always hidden when `theme.forcedTheme` is set.
   </Property>
 
   <Property name="header.showGitHubCard" type="boolean" optional>

@@ -13,7 +13,10 @@ type RenderState =
   | { status: "error"; error: string };
 
 export function MermaidDiagram({ value }: MermaidDiagramProps) {
-  const { resolvedTheme } = useTheme();
+  // next-themes' `resolvedTheme` ignores `forcedTheme`, so prefer the forced
+  // mode when a site sets `theme.forcedTheme`.
+  const { forcedTheme, resolvedTheme: activeTheme } = useTheme();
+  const resolvedTheme = forcedTheme ?? activeTheme;
   const reactId = useId();
   const diagramId = useMemo(
     () => `mermaid-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`,

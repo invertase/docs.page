@@ -301,3 +301,44 @@ describe("ConfigSchema check.severityOverrideHosts", () => {
     });
   });
 });
+
+describe("ConfigSchema theme.forcedTheme", () => {
+  test.each(["light", "dark"] as const)("parses %s", (mode) => {
+    const config = ConfigSchema.parse({ theme: { forcedTheme: mode } });
+    expect(config.theme.forcedTheme).toBe(mode);
+  });
+
+  test("defaults to undefined when omitted", () => {
+    expect(ConfigSchema.parse({}).theme.forcedTheme).toBeUndefined();
+    expect(ConfigSchema.parse({ theme: {} }).theme.forcedTheme).toBeUndefined();
+  });
+
+  test.each([
+    "system",
+    "Dark",
+    "",
+    true,
+    1,
+  ])("forgives an invalid value (%p) without dropping siblings", (value) => {
+    const config = ConfigSchema.parse({
+      theme: {
+        forcedTheme: value,
+        defaultTheme: "light",
+        primary: "#E69135",
+      },
+    });
+
+    expect(config.theme.forcedTheme).toBeUndefined();
+    expect(config.theme.defaultTheme).toBe("light");
+    expect(config.theme.primary).toBe("#E69135");
+  });
+
+  test("keeps defaultTheme alongside forcedTheme", () => {
+    const config = ConfigSchema.parse({
+      theme: { defaultTheme: "light", forcedTheme: "dark" },
+    });
+
+    expect(config.theme.defaultTheme).toBe("light");
+    expect(config.theme.forcedTheme).toBe("dark");
+  });
+});
