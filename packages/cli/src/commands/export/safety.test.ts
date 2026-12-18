@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { checkAsset, svgHasActiveContent } from "./asset-safety";
+import { checkAsset, sanitizeSvg, svgHasActiveContent } from "./asset-safety";
 import { createSafeWriter } from "./build-static";
 import { findConfigFile, isReservedDocPath, loadExportConfig } from "./bundle";
 import { assertSafeOutDir, EXPORT_MARKER, prepareOutDir } from "./run";
@@ -220,9 +220,46 @@ describe("asset safety", () => {
       '<!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg">&x;</svg>',
       '<svg xmlns="http://www.w3.org/2000/svg"><unclosed></svg>',
       '<svg xmlns="http://www.w3.org/2000/svg"><u:x xmlns:u="undefined-prefix-test"/><q:script/></svg>',
+      '<html xmlns="http://www.w3.org/1999/xhtml"><body/></html>',
     ]) {
       expect(svgHasActiveContent(svg)).toBe(true);
     }
+  });
+
+  test("published SVGs are rebuilt from what was checked", () => {
+    // Attribute defaults from the DTD aren't seen by the parser, so the DTD
+    // must not reach the browser.
+    const attlist =
+      '<!DOCTYPE svg [ <!ATTLIST circle fill CDATA "red"> <!ENTITY w "10"> ]><svg xmlns="http://www.w3.org/2000/svg"><!-- c --><circle r="&w;"/><text>a &amp; b<![CDATA[<x>]]></text><g></g></svg>';
+    expect(sanitizeSvg(attlist)).toBe(
+      '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg"><circle r="10"/><text>a &amp; b&lt;x&gt;</text><g></g></svg>\n',
+    );
+    expect(sanitizeSvg(illustrator)).not.toContain("DOCTYPE");
+    expect(
+      sanitizeSvg(
+        '<!DOCTYPE svg [ <!ATTLIST svg onload CDATA "alert(1)"> ]><svg xmlns="http://www.w3.org/2000/svg"/>',
+      ),
+    ).not.toContain("onload");
+    expect(sanitizeSvg(illustrator)).toContain(
+      'xmlns:x="http://ns.adobe.com/Extensibility/1.0/"',
+    );
+  });
+
+  test("SVGs that aren't plain UTF-8 are not published", () => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg"><!-- -\x1b(B-> <script>alert(1)</script> --></svg>';
+    expect(sanitizeSvg(svg)).toBeNull();
+    expect(
+      sanitizeSvg(
+        '<?xml version="1.0" encoding="ISO-2022-JP"?><svg xmlns="http://www.w3.org/2000/svg"/>',
+      ),
+    ).toBeNull();
+    expect(sanitizeSvg("\uFFFD\uFFFD<svg/>")).toBeNull();
+    expect(
+      sanitizeSvg(
+        '\uFEFF<?xml version="1.0" encoding="utf-8"?><svg xmlns="http://www.w3.org/2000/svg"/>',
+      ),
+    ).not.toBeNull();
   });
 
   test("only inert file types are published", () => {

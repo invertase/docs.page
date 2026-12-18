@@ -41,7 +41,7 @@ export function registerExportCommand(program: Command) {
         .default("static"),
     )
     .option("--out <dir>", "Output directory", "./dist")
-    .option("--force", "Overwrite a non-empty output directory without asking")
+    .option("--force", "Replace a previous export without asking")
     .option(
       "--base-path <path>",
       "URL path prefix when hosting under a subpath (e.g. /my-repo)",

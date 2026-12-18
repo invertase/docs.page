@@ -158,6 +158,10 @@ export async function runExport(
       cwd: process.cwd(),
     });
     // Mark the directory straight away so a failed export can be re-run.
+    fs.writeFileSync(
+      path.join(outDir, EXPORT_MARKER),
+      "This directory was created by `docs export` and is replaced by the next export.\n",
+    );
 
     const publicDir =
       options.mode === "server" ? path.join(outDir, "public") : outDir;
@@ -176,11 +180,6 @@ export async function runExport(
     if (options.mode === "server") {
       buildServerOutput(bundle, source.rootDir, outDir, result, log);
     }
-
-    fs.writeFileSync(
-      path.join(outDir, EXPORT_MARKER),
-      "This directory was created by `docs export` and is replaced by the next export.\n",
-    );
 
     console.log(
       chalk.green(

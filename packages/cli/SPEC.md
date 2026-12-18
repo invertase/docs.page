@@ -157,8 +157,8 @@ Arguments:
 Options:
 
 1. `--mode` (`static` | `server`, default `static`) - `server` also emits a Node server package (`@docs.page/export-server`), `manifest.json`, the text sources and a Dockerfile.
-2. `--out` (string, default `./dist`) - output directory. Prompts before replacing a non-empty directory; non-interactive runs require `--force`.
-3. `--force` (bool) - replace a non-empty output directory.
+2. `--out` (string, default `./dist`) - output directory. Must be empty, missing, or a previous export (marked by `.docs-export`); other non-empty directories, the current/home/repository directory, directories containing them, and directories containing `docs/` are refused. Prompts before replacing a previous export; non-interactive runs require `--force`.
+3. `--force` (bool) - replace a previous export without prompting.
 4. `--base-path` (string) - URL prefix for subpath hosting.
 5. `--site-url` (string) - public origin; enables `sitemap.xml`, canonical links and absolute `llms.txt` links.
 6. `--ref` (string) - export a git ref of the current repository (via `git archive`).

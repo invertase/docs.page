@@ -343,11 +343,11 @@ docs export [source] [flags]
 </Property>
 
 <Property name="--out" type="string" optional>
-  Output directory. Defaults to `./dist`.
+  Output directory. Defaults to `./dist`. Must be empty, missing, or a previous export (marked by a `.docs-export` file). The current directory, your home directory, the repository root, any directory containing them, and any directory containing `docs/` are refused.
 </Property>
 
 <Property name="--force" type="flag" optional>
-  Replace a non-empty output directory without asking. Required in non-interactive shells.
+  Replace a previous export without asking. Required in non-interactive shells. Other non-empty directories are never replaced.
 </Property>
 
 <Property name="--base-path" type="string" optional>
@@ -378,7 +378,7 @@ docs export [source] [flags]
   Use system fonts instead of loading Google Fonts.
 </Property>
 
-Requires a `docs/` directory with at least one `.mdx` or `.md` page. `docs.json` is optional. See [Export and self-host](/features/export) for output details and deployment.
+Requires a `docs/` directory with at least one `.mdx` or `.md` page. `docs.json` is optional. Only safe file types are copied from `docs/`, and SVGs with active content are skipped. See [Export and self-host](/features/export) for output details and deployment.
 
 ### Errors
 
@@ -387,7 +387,14 @@ Requires a `docs/` directory with at least one `.mdx` or `.md` page. `docs.json`
 | No `docs/` directory | `No docs/ directory was found in …` |
 | No page files | `No .mdx or .md files were found in …/docs.` |
 | Invalid `docs.json` | `Unable to parse docs.json: …` |
-| Output directory not empty | `<dir> is not empty. Pass --force to overwrite it.` |
+| `--out` is non-empty and not a previous export | `<dir> is not empty and wasn't created by docs export. Remove it or choose another --out.` |
+| `--out` is a previous export, non-interactive, no `--force` | `<dir> contains a previous export. Pass --force to replace it.` |
+| `--out` is the current, home or repository directory, or contains one | `Refusing to use <dir> as the output directory…` |
+| `--out` contains `docs/` | `--out must not contain your docs/ directory.` |
+| Invalid `source` | `Invalid repository "…".`, `Invalid pull request number "…".` or `Missing ref in "…".` |
+| `--ref` not found | `Git ref "…" was not found.` |
+| Invalid `--base-path` | `Invalid --base-path "…".` |
+| Invalid `--site-url` | `Invalid --site-url "…".` or `--site-url must be an http(s) URL.` |
 | Both `source` and `--ref` | `Use either a GitHub source argument or --ref, not both.` |
 | Repository not accessible | `Repository or ref not found: … If it is private, pass --gh-auth or set GITHUB_TOKEN.` |
 

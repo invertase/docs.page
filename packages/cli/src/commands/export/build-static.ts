@@ -21,6 +21,7 @@ import {
   type PublishingDocument,
 } from "@docs.page/renderer/publishing";
 import type { ExportPagePayload } from "./adapter";
+import { sanitizeSvg } from "./asset-safety";
 import type { AssetsManifest } from "./assets";
 import {
   type ExportBundle,
@@ -286,7 +287,17 @@ export async function buildStaticSite(
 
   const docsDir = path.join(sourceRoot, "docs");
   for (const rel of bundle.assets) {
-    write(`_assets/docs/${rel}`, fs.readFileSync(path.join(docsDir, rel)));
+    const file = path.join(docsDir, rel);
+    if (/\.svg$/i.test(rel)) {
+      // Publish the rebuilt SVG, i.e. exactly what was checked.
+      const svg = sanitizeSvg(fs.readFileSync(file, "utf8"));
+      if (svg === null) {
+        throw new Error(`docs/${rel} failed the SVG check`);
+      }
+      write(`_assets/docs/${rel}`, svg);
+    } else {
+      write(`_assets/docs/${rel}`, fs.readFileSync(file));
+    }
   }
 
   // Search, llms.txt, sitemap, robots.

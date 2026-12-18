@@ -123,17 +123,71 @@ function readEntities(source: string): Record<string, string> | null {
   return entities;
 }
 
-/** Whether an SVG could run script when opened directly in a browser. */
-export function svgHasActiveContent(source: string): boolean {
+function hasDisallowedCharacters(source: string) {
+  for (let i = 0; i < source.length; i++) {
+    const code = source.charCodeAt(i);
+    if (
+      (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) ||
+      code === 0x7f ||
+      code === 0xfffd ||
+      code === 0xfeff
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function escapeText(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeAttribute(value: string) {
+  return escapeText(value).replace(/"/g, "&quot;");
+}
+
+/**
+ * Check an SVG and rebuild it from what the parser read. Returns the rebuilt
+ * SVG, or null if it could run script when opened directly in a browser.
+ *
+ * Publishing the rebuilt file (not the original bytes) means the browser sees
+ * exactly what was checked: the DOCTYPE (and with it attribute defaults,
+ * notations and entity declarations), comments and processing instructions
+ * are dropped, entities are expanded, and the output is plain UTF-8.
+ */
+export function sanitizeSvg(input: string): string | null {
+  // Only accept plain UTF-8: a browser decodes the original with whatever
+  // encoding it declares (ISO-2022-JP escapes can hide markup from the
+  // parser), invalid bytes decode to U+FFFD, and control characters
+  // other than tab and line breaks have no place in an SVG.
+  const source = input.replace(/^\uFEFF/, "");
+  if (hasDisallowedCharacters(source)) {
+    return null;
+  }
+  const declaration =
+    /^\s*<\?xml\b[^>]*?\bencoding\s*=\s*["']([^"']*)["']/i.exec(source);
+  if (
+    declaration &&
+    !/^(?:utf-?8|us-ascii|ascii)$/i.test(declaration[1] ?? "")
+  ) {
+    return null;
+  }
+
   const entities = readEntities(source);
   if (entities === null) {
-    return true;
+    return null;
   }
 
   const parser = sax.parser(true, { xmlns: true, position: false });
   Object.assign(parser.ENTITIES, entities);
   let active = false;
   let failed = false;
+  let sawRoot = false;
+  const out: string[] = [];
+  const selfClosing: boolean[] = [];
 
   parser.onerror = () => {
     failed = true;
@@ -146,10 +200,14 @@ export function svgHasActiveContent(source: string): boolean {
   parser.onopentag = (node) => {
     const tag = node as sax.QualifiedTag;
     const name = tag.local.toLowerCase();
+    if (!sawRoot && name !== "svg") {
+      active = true;
+    }
+    sawRoot = true;
     if (ACTIVE_ELEMENTS.has(name)) {
       active = true;
-      return;
     }
+    let attributes = "";
     for (const attribute of Object.values(tag.attributes)) {
       const attributeName = attribute.local.toLowerCase();
       if (attributeName.startsWith("on")) {
@@ -165,7 +223,22 @@ export function svgHasActiveContent(source: string): boolean {
       ) {
         active = true;
       }
+      attributes += ` ${attribute.name}="${escapeAttribute(attribute.value)}"`;
     }
+    selfClosing.push(tag.isSelfClosing);
+    out.push(`<${tag.name}${attributes}${tag.isSelfClosing ? "/>" : ">"}`);
+  };
+  parser.onclosetag = (name) => {
+    // Self-closing tags were already written as such.
+    if (!selfClosing.pop()) {
+      out.push(`</${name}>`);
+    }
+  };
+  parser.ontext = (text) => {
+    if (sawRoot) out.push(escapeText(text));
+  };
+  parser.oncdata = (text) => {
+    out.push(escapeText(text));
   };
 
   try {
@@ -174,8 +247,15 @@ export function svgHasActiveContent(source: string): boolean {
     failed = true;
   }
 
-  // Anything the parser can't read is treated as unsafe.
-  return active || failed;
+  if (active || failed || !sawRoot) {
+    return null;
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${out.join("")}\n`;
+}
+
+/** Whether an SVG could run script when opened directly in a browser. */
+export function svgHasActiveContent(source: string): boolean {
+  return sanitizeSvg(source) === null;
 }
 
 /**
