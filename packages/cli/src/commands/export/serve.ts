@@ -96,6 +96,8 @@ async function runExportServer(options: { outDir: string; port: number }) {
 
   const child = spawn(command, args as string[], {
     stdio: "inherit",
+    // npx is a .cmd script on Windows, which Node only runs through a shell.
+    shell: process.platform === "win32" && command.endsWith(".cmd"),
     env: { ...process.env, PORT: String(options.port) },
   });
 

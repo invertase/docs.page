@@ -146,7 +146,13 @@ export function buildServerOutput(
   const npm = spawnSync(
     process.platform === "win32" ? "npm.cmd" : "npm",
     ["install", "--package-lock-only", "--no-audit", "--no-fund"],
-    { cwd: outDir, encoding: "utf8", timeout: 120_000 },
+    {
+      cwd: outDir,
+      encoding: "utf8",
+      timeout: 120_000,
+      // npm is a .cmd script on Windows, which Node only runs through a shell.
+      shell: process.platform === "win32",
+    },
   );
   if (npm.error || npm.status !== 0) {
     const reason = npm.error

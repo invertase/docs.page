@@ -27,7 +27,8 @@
     "build": "bun scripts/build.ts",
     "prepublishOnly": "bun run build",
     "test:e2e": "bun scripts/e2e-export.ts",
-    "check:size": "bun scripts/check-size.ts"
+    "check:size": "bun scripts/check-size.ts",
+    "test:browser": "bun scripts/browser-smoke.ts"
   },
   "dependencies": {
     "@clack/prompts": "^1.5.1",
@@ -56,6 +57,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/ws": "^8.5.13",
+    "playwright-core": "^1.57.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-medium-image-zoom": "^5.4.5",

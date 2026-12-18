@@ -16,7 +16,8 @@
     "./static": "./src/static.ts"
   },
   "files": [
-    "dist"
+    "dist",
+    "src/static.ts"
   ],
   "publishConfig": {
     "access": "public"

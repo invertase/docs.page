@@ -57,6 +57,9 @@ jobs:
         run: bun run --cwd packages/cli check:size
       - name: End-to-end export test (Node 20)
         run: bun run --cwd packages/cli test:e2e
+      # GitHub's Ubuntu runners include Google Chrome.
+      - name: Exported site hydrates in Chrome
+        run: bun run --cwd packages/cli test:browser
       - name: Installed packages work on Node 20
         run: |
           set -euo pipefail
@@ -71,7 +74,8 @@ jobs:
           PORT=4790 node node_modules/@docs.page/export-server/dist/server.js out &
           server=$!
           for i in $(seq 1 50); do curl -sf http://localhost:4790/health && break; sleep 0.2; done
-          curl -sf -H 'Accept: text/html' http://localhost:4790/ | grep -q '<div id="root"'
+          page=$(curl -sf -H 'Accept: text/html' http://localhost:4790/)
+          grep -q '<div id="root"' <<<"$page"
           kill "$server"
       - name: Build hosted app
         run: bun run --cwd app build

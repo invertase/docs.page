@@ -157,6 +157,7 @@ export async function runExport(
       force: Boolean(options.force),
       cwd: process.cwd(),
     });
+    // Mark the directory straight away so a failed export can be re-run.
 
     const publicDir =
       options.mode === "server" ? path.join(outDir, "public") : outDir;
