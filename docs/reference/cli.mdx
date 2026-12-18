@@ -343,7 +343,7 @@ docs export [source] [flags]
 </Property>
 
 <Property name="--out" type="string" optional>
-  Output directory. Defaults to `./dist`. Must be empty, missing, or a previous export (marked by a `.docs-export` file). The current directory, your home directory, the repository root, any directory containing them, and any directory containing `docs/` are refused.
+  Output directory. Defaults to `./dist`. Must be empty, missing, or a previous export (marked by a `.docs-export` file). The current directory, your home directory, the repository root, any directory containing them, any directory containing `docs/`, and any directory inside `docs/` are refused.
 </Property>
 
 <Property name="--force" type="flag" optional>
@@ -391,6 +391,7 @@ Requires a `docs/` directory with at least one `.mdx` or `.md` page. `docs.json`
 | `--out` is a previous export, non-interactive, no `--force` | `<dir> contains a previous export. Pass --force to replace it.` |
 | `--out` is the current, home or repository directory, or contains one | `Refusing to use <dir> as the output directory…` |
 | `--out` contains `docs/` | `--out must not contain your docs/ directory.` |
+| `--out` is inside `docs/` | `--out must not be inside your docs/ directory.` |
 | Invalid `source` | `Invalid repository "…".`, `Invalid pull request number "…".` or `Missing ref in "…".` |
 | `--ref` not found | `Git ref "…" was not found.` |
 | Invalid `--base-path` | `Invalid --base-path "…".` |

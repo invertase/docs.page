@@ -139,6 +139,10 @@ export async function runExport(
     ) {
       throw new CliError("--out must not contain your docs/ directory.");
     }
+    const docsDir = path.resolve(source.rootDir, "docs");
+    if (outDir === docsDir || outDir.startsWith(docsDir + path.sep)) {
+      throw new CliError("--out must not be inside your docs/ directory.");
+    }
 
     const bundle = await buildExportBundle(source, {
       basePath,
