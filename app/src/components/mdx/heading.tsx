@@ -34,6 +34,8 @@ export function Heading(props: HeadingTagProps) {
         // text-decoration skips ::before glyphs; border-b spans icon + label.
         "[&_a]:inline-flex [&_a]:items-center [&_a]:gap-1.5",
         "[&_a]:border-b [&_a]:border-primary [&_a]:no-underline!",
+        // Inline code chips are light-weight in body text; match the heading weight here.
+        "[&_code]:[font-weight:inherit]",
       )}
     >
       <span id={id} data-heading="true" className="absolute -mt-36 pt-36" />
