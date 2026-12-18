@@ -24,7 +24,7 @@ export function Prose() {
     <main className="max-w-none">
       <TabsProvider>
         <CodeGroupProvider>
-          <div className="space-y-4 text-foreground/90 [&>p]:leading-7 [&>p]:opacity-90">
+          <div className="space-y-4 text-foreground/85 [&>p]:leading-7">
             <DocsIrRenderer
               root={bundle.docIr}
               takeNextHeadingId={takeNextHeadingId}

@@ -73,9 +73,7 @@ export function MarkdownLeaf({
     p: ({ node, className, ...props }) => {
       const useDiv = hastSubtreeHasTag(node, "img");
       const Tag = useDiv ? "div" : "p";
-      return (
-        <Tag className={cn("leading-7 opacity-90", className)} {...props} />
-      );
+      return <Tag className={cn("leading-7", className)} {...props} />;
     },
     a: ({ node, className, children, ...props }) => {
       const wrapsImage = htmlLayout && hastSubtreeHasTag(node, "img");
@@ -86,7 +84,7 @@ export function MarkdownLeaf({
           className={cn(
             wrapsImage
               ? "inline-block transition-opacity hover:opacity-80"
-              : "font-medium underline decoration-primary underline-offset-4 hover:opacity-80 transition-opacity",
+              : "text-foreground underline decoration-foreground/50 underline-offset-4 transition-colors hover:decoration-primary",
             className,
           )}
           {...props}
@@ -106,13 +104,19 @@ export function MarkdownLeaf({
     ),
     ul: ({ node: _node, className, ...props }) => (
       <ul
-        className={cn("my-4 ms-6 list-disc space-y-2", className)}
+        className={cn(
+          "my-4 ms-6 list-disc space-y-2 marker:text-muted-foreground",
+          className,
+        )}
         {...props}
       />
     ),
     ol: ({ node: _node, className, ...props }) => (
       <ol
-        className={cn("my-4 ms-6 list-decimal space-y-2", className)}
+        className={cn(
+          "my-4 ms-6 list-decimal space-y-2 marker:text-muted-foreground",
+          className,
+        )}
         {...props}
       />
     ),
@@ -131,7 +135,7 @@ export function MarkdownLeaf({
     code: ({ node: _node, className, ...props }) => (
       <code
         className={cn(
-          "rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.9em] text-foreground",
+          "rounded-[5px] border border-foreground/15 bg-foreground/5 px-1 py-0.5 font-mono text-[0.85em] font-light text-foreground",
           className,
         )}
         {...props}
@@ -141,6 +145,8 @@ export function MarkdownLeaf({
       <pre
         className={cn(
           "my-4 overflow-x-auto rounded-lg border bg-card p-4 font-mono text-sm",
+          // Fenced code renders <pre><code>; keep the inline-code chip off it.
+          "[&>code]:rounded-none [&>code]:border-0 [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-[1em] [&>code]:font-normal",
           className,
         )}
         {...props}

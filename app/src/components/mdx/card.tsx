@@ -50,7 +50,7 @@ export function Card({ title, icon, href, children }: CardProps) {
       ) : null}
       <CardContent
         className={cn(
-          "space-y-4 text-foreground/90",
+          "space-y-4 text-foreground/85",
           href &&
             "group-hover:text-primary [&_a]:relative [&_a]:z-20 [&_button]:relative [&_button]:z-20",
         )}
