@@ -15,6 +15,7 @@ import { useAgentPanel } from "@/hooks/use-agent-panel";
 import { useDocPageContext } from "@/hooks/use-doc-page-context";
 import { useDocTabs } from "@/hooks/use-doc-tabs";
 import { getAssetSrc } from "@/lib/docs-assets";
+import { shouldShowThemeToggle } from "@/lib/site-theme";
 import { cn } from "@/lib/utils";
 import { RefBadge } from "./ref-badge";
 import { SidebarTrigger } from "./ui/sidebar";
@@ -107,8 +108,9 @@ function Logo() {
 }
 
 function Actions() {
-  const { meta, route } = useDocPageContext();
+  const { meta, route, bundle } = useDocPageContext();
   const isPreview = route.requestMode === "preview";
+  const showThemeToggle = shouldShowThemeToggle(bundle.config);
 
   return (
     <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
@@ -119,7 +121,7 @@ function Actions() {
       </div>
       <div>
         {!isPreview && <GitHubLink />}
-        <ThemeToggle />
+        {showThemeToggle && <ThemeToggle />}
       </div>
     </div>
   );
