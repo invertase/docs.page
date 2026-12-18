@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   resolvePublicFile,
   sendFile,
@@ -76,11 +77,17 @@ function waitForShutdown(stop: () => void) {
 }
 
 async function runExportServer(options: { outDir: string; port: number }) {
-  const local = path.join(
-    options.outDir,
-    "node_modules/@docs.page/export-server/dist/server.js",
-  );
-  const [command, args] = fs.existsSync(local)
+  // Prefer an installed copy (in the output, or next to the CLI in this
+  // monorepo); otherwise fetch the matching version with npx.
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const local = [
+    path.join(
+      options.outDir,
+      "node_modules/@docs.page/export-server/dist/server.js",
+    ),
+    path.resolve(here, "../../export-server/dist/server.js"),
+  ].find((candidate) => fs.existsSync(candidate));
+  const [command, args] = local
     ? [process.execPath, [local, options.outDir]]
     : [
         process.platform === "win32" ? "npx.cmd" : "npx",

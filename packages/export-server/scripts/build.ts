@@ -29,6 +29,18 @@ if (!result.success) {
 }
 
 const output = path.join(dist, "server.js");
+
+// The MCP config-schema resource, generated here so the server doesn't need
+// the config parser (and its dependencies) at runtime.
+const { ConfigSchema } = await import("@docs.page/renderer/config/schema");
+fs.writeFileSync(
+  path.join(dist, "config-schema.json"),
+  JSON.stringify(
+    ConfigSchema.toJSONSchema({ io: "input", unrepresentable: "any" }),
+    null,
+    2,
+  ),
+);
 fs.chmodSync(output, 0o755);
 
 // Every remaining bare import must be a declared dependency.

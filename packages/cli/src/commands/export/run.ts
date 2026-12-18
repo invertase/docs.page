@@ -1,4 +1,6 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import * as p from "@clack/prompts";
 import chalk from "chalk";
@@ -15,37 +17,100 @@ import type { ExportCommandOptions } from "./index";
 import { serveExport } from "./serve";
 import { resolveExportSource } from "./source";
 
-async function prepareOutDir(outDir: string, force: boolean) {
+/** Written into every export so a later run knows the directory is safe to replace. */
+export const EXPORT_MARKER = ".docs-export";
+
+function isSameOrAncestor(candidate: string, target: string) {
+  const relative = path.relative(candidate, target);
+  return (
+    relative === "" ||
+    (!relative.startsWith("..") && !path.isAbsolute(relative))
+  );
+}
+
+function gitToplevel(cwd: string): string | null {
+  const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
+    cwd,
+    encoding: "utf8",
+  });
+  return result.status === 0 ? result.stdout.trim() || null : null;
+}
+
+/**
+ * Directories that must never be cleared: the current directory, the home
+ * directory, the enclosing git repository, and anything containing them.
+ */
+export function assertSafeOutDir(outDir: string, cwd: string) {
+  const real = (value: string) => {
+    try {
+      return fs.realpathSync(value);
+    } catch {
+      return path.resolve(value);
+    }
+  };
+  const target = real(outDir);
+  const protectedDirs = [cwd, os.homedir(), gitToplevel(cwd)]
+    .filter((value): value is string => Boolean(value))
+    .map(real);
+
+  if (target === path.parse(target).root) {
+    throw new CliError(`Refusing to use ${outDir} as the output directory.`);
+  }
+  for (const dir of protectedDirs) {
+    if (isSameOrAncestor(target, dir)) {
+      throw new CliError(
+        `Refusing to use ${outDir} as the output directory: it contains ${dir}.`,
+      );
+    }
+  }
+}
+
+export async function prepareOutDir(
+  outDir: string,
+  options: { force: boolean; cwd: string },
+) {
+  assertSafeOutDir(outDir, options.cwd);
+
   if (!fs.existsSync(outDir)) {
     fs.mkdirSync(outDir, { recursive: true });
     return;
   }
-  if (!fs.statSync(outDir).isDirectory()) {
+  if (!fs.lstatSync(outDir).isDirectory()) {
     throw new CliError(`${outDir} exists and is not a directory.`);
   }
   if (fs.readdirSync(outDir).length === 0) {
     return;
   }
-  if (!force) {
+
+  // Only replace directories created by a previous export.
+  if (!fs.existsSync(path.join(outDir, EXPORT_MARKER))) {
+    throw new CliError(
+      `${outDir} is not empty and wasn't created by docs export. Remove it or choose another --out.`,
+    );
+  }
+
+  if (!options.force) {
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
       throw new CliError(
-        `${outDir} is not empty. Pass --force to overwrite it.`,
+        `${outDir} contains a previous export. Pass --force to replace it.`,
       );
     }
     const confirmed = await p.confirm({
-      message: `${outDir} is not empty. Overwrite it?`,
+      message: `${outDir} contains a previous export. Replace it?`,
       initialValue: false,
     });
     if (p.isCancel(confirmed) || !confirmed) {
       throw new CliError("Export cancelled.");
     }
   }
-  const resolved = path.resolve(outDir);
-  if (resolved === path.parse(resolved).root || resolved === process.cwd()) {
-    throw new CliError(`Refusing to clear ${outDir}.`);
-  }
+
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
+}
+
+function displayPath(target: string) {
+  const relative = path.relative(process.cwd(), target);
+  return !relative ? "." : relative.startsWith("..") ? target : relative;
 }
 
 export async function runExport(
@@ -57,6 +122,7 @@ export async function runExport(
   const outDir = path.resolve(options.out);
   const log = (message: string) => console.log(chalk.dim(message));
   const assets = resolveAssetsDir();
+  assertSafeOutDir(outDir, process.cwd());
 
   const source = await resolveExportSource({
     cwd: process.cwd(),
@@ -87,7 +153,10 @@ export async function runExport(
       console.warn(chalk.yellow(warning));
     }
 
-    await prepareOutDir(outDir, Boolean(options.force));
+    await prepareOutDir(outDir, {
+      force: Boolean(options.force),
+      cwd: process.cwd(),
+    });
 
     const publicDir =
       options.mode === "server" ? path.join(outDir, "public") : outDir;
@@ -99,6 +168,7 @@ export async function runExport(
       assetsDir: assets.dir,
       manifest: assets.manifest,
       googleFonts: options.googleFonts,
+      sha: source.sha,
       log,
     });
 
@@ -106,9 +176,14 @@ export async function runExport(
       buildServerOutput(bundle, source.rootDir, outDir, result, log);
     }
 
+    fs.writeFileSync(
+      path.join(outDir, EXPORT_MARKER),
+      "This directory was created by `docs export` and is replaced by the next export.\n",
+    );
+
     console.log(
       chalk.green(
-        `Exported ${result.pages} page${result.pages === 1 ? "" : "s"} to ${path.relative(process.cwd(), outDir) || "."}`,
+        `Exported ${result.pages} page${result.pages === 1 ? "" : "s"} to ${displayPath(outDir)}`,
       ),
     );
   } finally {

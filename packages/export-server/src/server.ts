@@ -8,14 +8,15 @@ import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
-import {
-  acceptPrefersMarkdown,
-  resolveExportRedirectTarget,
-} from "@docs.page/renderer/core";
+// Import individual modules (not the core index) so config parsing and its
+// dependencies stay out of the server bundle.
+import { resolveExportRedirectTarget } from "@docs.page/renderer/core/export-redirects";
+import { acceptPrefersMarkdown } from "@docs.page/renderer/core/http";
 import {
   type AgentRuntime,
   createLimiters,
   handleAgent,
+  parseTrustProxy,
   readAgentProvider,
 } from "./agent";
 import { handleMcp } from "./mcp";
@@ -91,7 +92,11 @@ async function sendWebResponse(res: ServerResponse, response: Response) {
 
 function redirect(res: ServerResponse, location: string) {
   // Targets were validated at build time; check again before using them.
-  res.writeHead(302, { Location: location, "Cache-Control": "no-cache" });
+  res.writeHead(302, {
+    Location: location,
+    "Cache-Control": "no-cache",
+    Vary: "Accept",
+  });
   res.end();
 }
 
@@ -160,7 +165,7 @@ export function createHandler(site: Site, agent: AgentRuntime | null) {
       }
       const cookies = await createSessionCookies(
         agent.session,
-        isSecureRequest(req, agent.trustProxy),
+        isSecureRequest(req, agent.trustedProxies),
       );
       json(res, 200, { hasAgent: true }, { "Set-Cookie": cookies });
       return;
@@ -244,24 +249,49 @@ export function createHandler(site: Site, agent: AgentRuntime | null) {
     // 8. Not found.
     const notFound = path.join(site.publicDir, "404.html");
     if (fs.existsSync(notFound)) {
-      await sendFile(req, res, notFound, "404.html", { status: 404 });
+      await sendFile(req, res, notFound, "404.html", {
+        status: 404,
+        headers: { Vary: "Accept" },
+      });
       return;
     }
     res.writeHead(404).end("Not found");
   };
 }
 
+/**
+ * Connect to Redis for shared rate limits. Redis is optional: if it can't be
+ * reached at startup the server uses in-memory limits instead of waiting.
+ */
 async function connectRedis(url: string) {
+  const { createClient } = await import("redis");
+  let lastError = "";
+  const client = createClient({
+    url,
+    socket: {
+      connectTimeout: 5_000,
+      // Give up after a few attempts rather than retrying forever.
+      reconnectStrategy: (retries: number) =>
+        retries >= 5
+          ? new Error("Redis unreachable")
+          : Math.min(250 * 2 ** retries, 3_000),
+    },
+  });
+  client.on("error", (error: Error) => {
+    if (error.message !== lastError) {
+      lastError = error.message;
+      log(`Redis error: ${error.message}`);
+    }
+  });
+
   try {
-    const { createClient } = await import("redis");
-    const client = createClient({ url });
-    client.on("error", (error: Error) => log(`Redis error: ${error.message}`));
     await client.connect();
     return client;
   } catch (error) {
     log(
       `Redis unavailable (${(error as Error).message}); using in-memory rate limits.`,
     );
+    await client.disconnect().catch(() => {});
     return null;
   }
 }
@@ -269,7 +299,7 @@ async function connectRedis(url: string) {
 export async function start(root: string, port: number) {
   const site = loadSite(path.resolve(root), log);
   const provider = readAgentProvider(process.env);
-  const trustProxy = process.env.TRUST_PROXY === "1";
+  const trustedProxies = parseTrustProxy(process.env.TRUST_PROXY);
   let agent: AgentRuntime | null = null;
 
   if (provider) {
@@ -279,7 +309,7 @@ export async function start(root: string, port: number) {
     agent = {
       ...provider,
       ...createLimiters(site, redis),
-      trustProxy,
+      trustedProxies,
       session: {
         secret: createSessionSecret(process.env, log),
         basePath: site.manifest.basePath,

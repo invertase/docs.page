@@ -25,6 +25,8 @@ export type ExportSource = {
   repoSubdir: string;
   /** True when exporting the repository's default branch. */
   isDefaultBranch: boolean;
+  /** Branch or tag "Edit page" links should target, when known. */
+  editRef: string | null;
   cleanup: () => Promise<void>;
 };
 
@@ -135,6 +137,12 @@ export async function resolveExportSource(
 function assertDocsDirectory(rootDir: string, label: string) {
   const docsDir = path.join(rootDir, "docs");
 
+  if (fs.existsSync(docsDir) && fs.lstatSync(docsDir).isSymbolicLink()) {
+    throw new CliError(
+      `docs/ in ${label} is a symbolic link, which isn't supported.`,
+    );
+  }
+
   if (!fs.existsSync(docsDir) || !fs.statSync(docsDir).isDirectory()) {
     throw new CliError(`No docs/ directory was found in ${label}.`);
   }
@@ -188,16 +196,26 @@ async function gitMetadata(rootDir: string) {
       sha = null;
     }
 
-    return { remote, sha, repoSubdir };
+    let branch: string | null = null;
+    try {
+      const name = (
+        await run("git", ["rev-parse", "--abbrev-ref", "HEAD"], rootDir)
+      ).trim();
+      branch = name && name !== "HEAD" ? name : null;
+    } catch {
+      branch = null;
+    }
+
+    return { remote, sha, branch, repoSubdir };
   } catch {
-    return { remote: null, sha: null, repoSubdir: "" };
+    return { remote: null, sha: null, branch: null, repoSubdir: "" };
   }
 }
 
 async function fromLocalDirectory(cwd: string): Promise<ExportSource> {
   const rootDir = path.resolve(cwd);
   assertDocsDirectory(rootDir, "the current directory");
-  const { remote, sha, repoSubdir } = await gitMetadata(rootDir);
+  const { remote, sha, branch, repoSubdir } = await gitMetadata(rootDir);
 
   return {
     rootDir,
@@ -205,6 +223,7 @@ async function fromLocalDirectory(cwd: string): Promise<ExportSource> {
     repository: remote?.repository ?? null,
     ref: null,
     sha,
+    editRef: branch,
     sourceType: "branch",
     repoSubdir,
     isDefaultBranch: true,
@@ -222,14 +241,27 @@ async function makeTempDir() {
     removed = true;
     await fs.promises.rm(dir, { recursive: true, force: true });
   };
-  const onSignal = () => {
+  // Remove the directory if the process exits or is interrupted mid-export.
+  const onExit = () => {
     fs.rmSync(dir, { recursive: true, force: true });
   };
-  process.once("exit", onSignal);
+  const onSignal = (signal: NodeJS.Signals) => {
+    onExit();
+    detach();
+    process.kill(process.pid, signal);
+  };
+  const detach = () => {
+    process.off("exit", onExit);
+    process.off("SIGINT", onSignal);
+    process.off("SIGTERM", onSignal);
+  };
+  process.once("exit", onExit);
+  process.once("SIGINT", onSignal);
+  process.once("SIGTERM", onSignal);
   return {
     dir,
     cleanup: async () => {
-      process.off("exit", onSignal);
+      detach();
       await cleanup();
     },
   };
@@ -341,6 +373,7 @@ async function fromLocalRef(cwd: string, ref: string): Promise<ExportSource> {
     sourceType: "branch",
     repoSubdir,
     isDefaultBranch: false,
+    editRef: ref,
     cleanup: temp.cleanup,
   };
 }
@@ -433,6 +466,7 @@ async function fromGitHub(
     sourceType: target.pullRequest ? "PR" : "branch",
     repoSubdir: "",
     isDefaultBranch: ref === null,
+    editRef: target.pullRequest ? null : (ref ?? "HEAD"),
     cleanup: temp.cleanup,
   };
 }

@@ -77,8 +77,7 @@ for (const file of [
   "llms-full.txt",
   "sitemap.xml",
   "robots.txt",
-  "_headers",
-  "_redirects",
+  ".docs-export",
   "_assets/docs/assets/logo.svg",
 ]) {
   check(`writes ${file}`, exists(staticOut, file));
@@ -90,24 +89,26 @@ check(
 );
 check("warns about the HTML asset", output.includes("page.html"));
 check(
+  "does not copy XML assets",
+  !exists(staticOut, "_assets/docs/assets/feed.xml"),
+);
+check(
+  "does not copy scripted SVGs",
+  !exists(staticOut, "_assets/docs/assets/evil.svg"),
+);
+check(
+  "a redirect can't replace a generated file",
+  read(staticOut, "search.json").startsWith("{"),
+);
+check(
+  "no _headers/_redirects with a base path",
+  !exists(staticOut, "_headers") && !exists(staticOut, "_redirects"),
+);
+check(
   "writes nothing outside the output dir",
   !fs.existsSync(path.join(work, "escape")),
 );
 
-const redirects = read(staticOut, "_redirects");
-check(
-  "_redirects has the config redirect",
-  redirects.includes("/old /docs/guide 302"),
-);
-check(
-  "_redirects keeps external targets",
-  redirects.includes("/external https://example.com/docs 302"),
-);
-check(
-  "_redirects skips unsafe entries",
-  !/javascript|evil|escape/.test(redirects),
-  redirects,
-);
 check(
   "config redirect doesn't shadow a page",
   !read(staticOut, "guide/index.html").includes("Redirecting"),
@@ -120,12 +121,6 @@ check(
   "frontmatter redirect stub",
   read(staticOut, "guide/moved/index.html").includes("/docs/guide"),
 );
-check(
-  "_headers sandboxes user assets",
-  read(staticOut, "_headers").includes("/_assets/docs/*") &&
-    read(staticOut, "_headers").includes("sandbox"),
-);
-
 const home = read(staticOut, "index.html");
 check("links use the base path", home.includes('href="/docs/guide"'));
 check(
@@ -156,12 +151,72 @@ check(
 const leaks = allFiles(staticOut)
   .filter((file) => /\.(html|js|css|json|txt|xml)$/.test(file))
   .filter((file) =>
-    /docspage-production\.up\.railway\.app|raw\.githubusercontent\.com|\/_docs\.page\/|use\.docs\.page|invertase\.io/.test(
+    /docspage-production\.up\.railway\.app|raw\.githubusercontent\.com|\/_docs\.page\/|use\.docs\.page|api\.docs\.page|invertase\.io/.test(
       fs.readFileSync(file, "utf8"),
     ),
   )
   .map((file) => path.relative(staticOut, file));
 check("no references to docs.page hosting", leaks.length === 0, leaks);
+
+// --- Static export at the domain root (host config files) -----------------
+console.log("static export without a base path");
+const rootOut = path.join(work, "root");
+exportSite(["--out", rootOut, "--force"]);
+const redirects = read(rootOut, "_redirects");
+check(
+  "_redirects has the config redirect",
+  redirects.includes("/old /guide 302"),
+);
+check(
+  "_redirects keeps external targets",
+  redirects.includes("/external https://example.com/docs 302"),
+);
+check(
+  "_redirects skips unsafe entries",
+  !/javascript|evil|escape/.test(redirects),
+  redirects,
+);
+check(
+  "_headers sandboxes user assets",
+  read(rootOut, "_headers").includes("/_assets/docs/*") &&
+    read(rootOut, "_headers").includes("sandbox"),
+);
+
+check(
+  "re-exporting over a previous export works",
+  (() => {
+    exportSite(["--out", rootOut, "--force"]);
+    return exists(rootOut, "index.html");
+  })(),
+);
+check(
+  "refuses to replace a directory it didn't create",
+  (() => {
+    const other = path.join(work, "other");
+    fs.mkdirSync(other);
+    fs.writeFileSync(path.join(other, "keep.txt"), "mine");
+    const result = spawnSync(
+      "node",
+      [cli, "export", "--out", other, "--force"],
+      {
+        cwd: fixture,
+        encoding: "utf8",
+      },
+    );
+    return result.status !== 0 && exists(other, "keep.txt");
+  })(),
+);
+check(
+  "refuses an output directory containing the project",
+  spawnSync(
+    "node",
+    [cli, "export", "--ref", "HEAD", "--out", "..", "--force"],
+    {
+      cwd: fixture,
+      encoding: "utf8",
+    },
+  ).status !== 0 && fs.existsSync(path.join(fixture, "docs.json")),
+);
 
 // --- Server export --------------------------------------------------------
 console.log("server export");

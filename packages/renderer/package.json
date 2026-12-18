@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./core": "./src/core/index.ts",
+    "./core/*": "./src/core/*.ts",
     "./adapter": "./src/adapter.tsx",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
@@ -19,7 +20,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test": "bun test",
-    "build:types": "tsc -p . --noEmit false --incremental false --declaration --emitDeclarationOnly --rootDir src --outDir dist/types"
+    "build:types": "tsc -p . --noEmit false --incremental false --declaration --emitDeclarationOnly --rootDir src --outDir dist/types",
+    "check:deps": "bun scripts/check-deps.ts"
   },
   "dependencies": {
     "@ai-sdk/react": "^3.0.170",

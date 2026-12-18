@@ -22,7 +22,12 @@ import {
 } from "@docs.page/renderer/publishing";
 import type { ExportPagePayload } from "./adapter";
 import type { AssetsManifest } from "./assets";
-import type { ExportBundle, ExportMode, ExportPage } from "./bundle";
+import {
+  type ExportBundle,
+  type ExportMode,
+  type ExportPage,
+  isReservedDocPath,
+} from "./bundle";
 import { renderFontTags } from "./fonts";
 import {
   escapeHtmlAttribute,
@@ -37,6 +42,8 @@ export type StaticBuildOptions = {
   assetsDir: string;
   manifest: AssetsManifest;
   googleFonts: boolean;
+  /** Commit SHA of the exported source, when known. */
+  sha: string | null;
   log: (message: string) => void;
 };
 
@@ -183,6 +190,12 @@ export async function buildStaticSite(
     if (pagePaths.has(safeKey) || safeKey in configRedirects) {
       continue;
     }
+    if (isReservedDocPath(safeKey, mode)) {
+      options.log(
+        `Skipping redirect ${JSON.stringify(key)}: that path is used by the export itself.`,
+      );
+      continue;
+    }
     const raw = matchConfigRedirect(safeKey, config.redirects);
     if (!raw) continue;
     const target = resolveExportRedirectTarget(raw, basePath);
@@ -291,7 +304,7 @@ export async function buildStaticSite(
     JSON.stringify(
       buildSearchPayload(documents, {
         resolvedRef: referencePage?.bundle.ref ?? "HEAD",
-        resolvedSha: "",
+        resolvedSha: options.sha ?? "local",
         truncated: false,
         fileCount: documents.length,
       }),
@@ -340,9 +353,13 @@ export async function buildStaticSite(
     }),
   );
 
-  // Host config files (Netlify / Cloudflare Pages). Paths are relative to the
-  // deploy root (where this directory is published), so they omit basePath.
-  if (mode === "static") {
+  // Host config files (Netlify / Cloudflare Pages). They match paths from the
+  // deploy root, which only lines up with the site's URLs without a base path.
+  if (mode === "static" && basePath) {
+    options.log(
+      "Skipping _headers and _redirects: they only apply when the site is served from the root of its domain.",
+    );
+  } else if (mode === "static") {
     const headerLines = ["/_assets/docs/*"];
     for (const [name, value] of Object.entries(USER_ASSET_HEADERS)) {
       headerLines.push(`  ${name}: ${value}`);

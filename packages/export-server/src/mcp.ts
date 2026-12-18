@@ -1,4 +1,4 @@
-import { ConfigSchema } from "@docs.page/renderer/config/schema";
+import fs from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import * as z from "zod";
@@ -10,6 +10,25 @@ import type { Site } from "./site";
  */
 
 const MCP_SERVER_VERSION = "1.0.0";
+
+/**
+ * The docs.json JSON schema, generated at build time (scripts/build.ts) so the
+ * server doesn't need the config parser's dependencies at runtime.
+ */
+let configSchemaText: string | undefined;
+function configSchemaJson(): string {
+  if (configSchemaText === undefined) {
+    try {
+      configSchemaText = fs.readFileSync(
+        new URL("./config-schema.json", import.meta.url),
+        "utf8",
+      );
+    } catch {
+      configSchemaText = "{}";
+    }
+  }
+  return configSchemaText;
+}
 const CONFIG_SCHEMA_URI = "docs-page://schema/config";
 const ReadDocToolSchema = z.object({ path: z.string().min(1) });
 const ListDocFilesToolSchema = z.object({});
@@ -99,11 +118,7 @@ function createMcpServer(site: Site) {
         {
           uri: uri.toString(),
           mimeType: "application/json",
-          text: JSON.stringify(
-            ConfigSchema.toJSONSchema({ io: "input", unrepresentable: "any" }),
-            null,
-            2,
-          ),
+          text: configSchemaJson(),
         },
       ],
     }),

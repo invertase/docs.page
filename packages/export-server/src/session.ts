@@ -50,13 +50,15 @@ function csrfFor(config: SessionConfig, sid: string) {
 }
 
 /** Whether the request reached us over HTTPS (honouring proxies when trusted). */
-export function isSecureRequest(req: IncomingMessage, trustProxy: boolean) {
+export function isSecureRequest(req: IncomingMessage, trustedProxies: number) {
   if ((req.socket as { encrypted?: boolean }).encrypted) {
     return true;
   }
-  if (trustProxy) {
+  if (trustedProxies > 0) {
+    // The nearest proxy's value is the last entry.
     const proto = String(req.headers["x-forwarded-proto"] ?? "")
-      .split(",")[0]
+      .split(",")
+      .at(-1)
       ?.trim()
       .toLowerCase();
     return proto === "https";

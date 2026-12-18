@@ -1,6 +1,19 @@
 import { useRendererAdapter } from "../adapter";
 import { useDocPageContext } from "../hooks/use-doc-page-context";
 
+/**
+ * Escape a config value for use inside a single-quoted JS string in an inline
+ * script. Analytics IDs (letters, digits, `-`, `_`, `.`) pass through
+ * unchanged; anything else is \u-escaped so it can't end the string or the
+ * script element.
+ */
+export function jsStringContent(value: string): string {
+  return value.replace(
+    /[^A-Za-z0-9_.-]/g,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
 export function Scripts() {
   const ctx = useDocPageContext();
   const { Script, plausibleDomain } = useRendererAdapter();
@@ -24,14 +37,14 @@ export function Scripts() {
                 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
                 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-                })(window,document,'script','dataLayer','${scripts.googleTagManager}');
+                })(window,document,'script','dataLayer','${jsStringContent(scripts.googleTagManager)}');
               `,
             }}
           />
           <noscript>
             <iframe
               title="Google Tag Manager"
-              src={`https://www.googletagmanager.com/ns.html?id=${scripts.googleTagManager}`}
+              src={`https://www.googletagmanager.com/ns.html?id=${encodeURIComponent(scripts.googleTagManager)}`}
               height="0"
               width="0"
               style={{ display: "none", visibility: "hidden" }}
@@ -44,7 +57,7 @@ export function Scripts() {
       {!!scripts?.googleAnalytics && !scripts?.googleTagManager && (
         <>
           <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${scripts.googleAnalytics}`}
+            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(scripts.googleAnalytics)}`}
           />
           <Script
             id="ga-script"
@@ -53,7 +66,7 @@ export function Scripts() {
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}
                 gtag('js', new Date());
-                gtag('config', '${scripts.googleAnalytics}');
+                gtag('config', '${jsStringContent(scripts.googleAnalytics)}');
               `,
             }}
           />

@@ -23,7 +23,7 @@ import type { Site } from "./site";
  * and the docs read from the exported sources.
  */
 
-const AgentRequestSchema = z.object({ messages: z.array(z.any()) });
+const AgentRequestSchema = z.object({ messages: z.array(z.any()).min(1) });
 const RATE_LIMIT_DURATION_SECONDS = 60 * 60;
 
 const systemInstructions = (siteName: string, basePath: string) =>
@@ -56,7 +56,8 @@ export type AgentRuntime = {
   ipLimiter: RateLimiterMemory | RateLimiterRedis;
   siteLimiter: RateLimiterMemory | RateLimiterRedis;
   limits: { ip: number; repo: number };
-  trustProxy: boolean;
+  /** Number of trusted proxies in front of the server (0 = none). */
+  trustedProxies: number;
 };
 
 type RedisLike = unknown;
@@ -106,14 +107,29 @@ export function createLimiters(
   };
 }
 
-export function clientIp(req: IncomingMessage, trustProxy: boolean) {
-  if (trustProxy) {
-    const forwarded = String(req.headers["x-forwarded-for"] ?? "")
-      .split(",")[0]
-      ?.trim();
-    if (forwarded) return forwarded;
+/**
+ * The client's IP. Behind N trusted proxies, each proxy appends the address it
+ * received the request from, so the client is the Nth entry from the right;
+ * entries further left are client-supplied and can't be trusted.
+ */
+export function clientIp(req: IncomingMessage, trustedProxies: number) {
+  if (trustedProxies > 0) {
+    const entries = String(req.headers["x-forwarded-for"] ?? "")
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    const candidate = entries[entries.length - trustedProxies];
+    if (candidate) return candidate;
   }
   return req.socket.remoteAddress ?? null;
+}
+
+/** Parse TRUST_PROXY: unset/0 = no proxy, 1 (or "true") = one proxy, N = N proxies. */
+export function parseTrustProxy(value: string | undefined): number {
+  const trimmed = value?.trim().toLowerCase() ?? "";
+  if (trimmed === "true") return 1;
+  const count = Number.parseInt(trimmed, 10);
+  return Number.isInteger(count) && count > 0 ? count : 0;
 }
 
 async function consume(
@@ -157,7 +173,7 @@ export async function handleAgent(
     return Response.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const ip = clientIp(req, runtime.trustProxy);
+  const ip = clientIp(req, runtime.trustedProxies);
   if (!ip) {
     return Response.json(
       { error: "Unable to determine request origin." },

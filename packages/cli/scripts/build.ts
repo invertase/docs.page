@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { BunPlugin } from "bun";
+import { computeFeatureChunks, type MetaOutput } from "./feature-chunks";
 
 const root = path.resolve(import.meta.dir, "..");
 const repoRoot = path.resolve(root, "../..");
@@ -132,79 +133,17 @@ for (const folder of ["fa", "webfonts"]) {
 }
 
 // 5. Manifest, including which chunks belong only to optional features.
-type MetaOutput = {
-  entryPoint?: string;
-  inputs: Record<string, unknown>;
-  imports: Array<{ path: string; kind: string }>;
-};
-const metafile = client.metafile as unknown as {
-  outputs: Record<string, MetaOutput>;
-};
-// Metafile paths (outputs and their imports) are relative to the outdir.
-const normalize = (file: string) =>
-  path.posix.normalize(file).replace(/^\.\//, "");
-const outputs = Object.entries(metafile.outputs).map(([file, meta]) => ({
-  file: normalize(file),
-  meta,
-}));
-const byFile = new Map(outputs.map((output) => [output.file, output]));
-
-/** Files reachable from `starts` (static and dynamic imports), never entering `stop`. */
-function reachable(
-  starts: string[],
-  stop: Set<string> = new Set(),
-): Set<string> {
-  const seen = new Set<string>();
-  const stack = [...starts];
-  while (stack.length > 0) {
-    const file = stack.pop() as string;
-    if (seen.has(file) || stop.has(file)) continue;
-    seen.add(file);
-    for (const entry of byFile.get(file)?.meta.imports ?? []) {
-      stack.push(normalize(entry.path));
-    }
-  }
-  return seen;
-}
-
-const clientEntry = outputs.find(
-  (output) =>
-    output.meta.entryPoint?.endsWith("client-entry.tsx") &&
-    output.file.endsWith(".js"),
-);
-if (!clientEntry) {
-  throw new Error("Client entry output not found");
-}
-
-const featureStarts = (matches: (input: string) => boolean) =>
-  outputs
-    .filter((output) => Object.keys(output.meta.inputs).some(matches))
-    .map((output) => output.file);
-
-const agentStarts = featureStarts((input) =>
-  /components\/agent\/panel\.tsx$/.test(input),
-);
-const mermaidStarts = featureStarts((input) =>
-  /node_modules\/(?:\.bun\/[^/]+\/node_modules\/)?mermaid\//.test(input),
-);
-
-// Everything the page can load without either optional feature.
-const base = reachable(
-  [clientEntry.file],
-  new Set([...agentStarts, ...mermaidStarts]),
-);
-// The renderer's own Mermaid import (streamdown in the agent panel bundles
-// Mermaid support too; that copy belongs to the agent feature).
-const baseMermaidStarts = mermaidStarts.filter((start) =>
-  [...base].some((file) =>
-    byFile
-      .get(file)
-      ?.meta.imports.some((entry) => normalize(entry.path) === start),
-  ),
-);
-const agent = [...reachable(agentStarts)].filter((file) => !base.has(file));
-const mermaid = [...reachable(baseMermaidStarts, new Set(agentStarts))].filter(
-  (file) => !base.has(file),
+const chunks = computeFeatureChunks(
+  (client.metafile as unknown as { outputs: Record<string, MetaOutput> })
+    .outputs,
+  {
+    entry: (file, meta) =>
+      Boolean(meta.entryPoint?.endsWith("client-entry.tsx")) &&
+      file.endsWith(".js"),
+    agent: (input) => /components\/agent\/panel\.tsx$/.test(input),
+    mermaid: (input) =>
+      /node_modules\/(?:\.bun\/[^/]+\/node_modules\/)?mermaid\//.test(input),
+  },
 );
 
 const workerOutput = worker.outputs[0];
@@ -213,10 +152,10 @@ if (!workerOutput) {
 }
 
 const manifest = {
-  client: clientEntry.file,
+  client: chunks.entry,
   worker: path.basename(workerOutput.path),
   styles: stylesName,
-  featureChunks: { agent, mermaid },
+  featureChunks: { agent: chunks.agent, mermaid: chunks.mermaid },
 };
 fs.writeFileSync(
   path.join(assetsDir, "assets-manifest.json"),

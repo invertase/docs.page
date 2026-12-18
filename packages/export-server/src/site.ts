@@ -1,10 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import {
-  type Config,
-  normalizeDocPath,
-  stripRawDocRequestSuffix,
-} from "@docs.page/renderer/core";
+import type { Config } from "@docs.page/renderer/config/index";
+import { normalizeDocPath } from "@docs.page/renderer/lib/docs-paths";
+import { stripRawDocRequestSuffix } from "@docs.page/renderer/lib/docs-routing";
 
 /** Written by `docs export --mode server` (see packages/cli build-server.ts). */
 export type SiteManifest = {

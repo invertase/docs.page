@@ -10,6 +10,7 @@ import {
 } from "@docs.page/renderer/core";
 import type { DocsBundlePayload } from "@docs.page/renderer/lib/types";
 import { CliError, getErrorMessage } from "../../lib/errors";
+import { checkAsset } from "./asset-safety";
 import type { ExportSource } from "./source";
 
 export type ExportMode = "static" | "server";
@@ -36,8 +37,39 @@ export type ExportBundle = {
 };
 
 const MARKDOWN_FILE = /\.(mdx|md)$/i;
-/** HTML assets would run on the site's own origin; never copy them. */
-const BLOCKED_ASSET = /\.(html?|xhtml?|xht)$/i;
+
+/** Files and folders the export writes itself, at the root of the output. */
+const RESERVED_FILES = new Set([
+  "index.html",
+  "index.md",
+  "404.html",
+  "search.json",
+  "llms.txt",
+  "llms-full.txt",
+  "sitemap.xml",
+  "robots.txt",
+  "_headers",
+  "_redirects",
+  ".docs-export",
+]);
+
+/** Paths the export server answers itself. */
+const SERVER_ROUTES = new Set(["health", "mcp", "api"]);
+
+/**
+ * Whether a page or redirect path would collide with a file the export
+ * generates (or, in server mode, with a server route).
+ */
+export function isReservedDocPath(docPath: string, mode: ExportMode): boolean {
+  const first = docPath.split("/")[0] ?? "";
+  if (first === "_assets" || RESERVED_FILES.has(first)) {
+    return true;
+  }
+  if (RESERVED_FILES.has(`${docPath}.md`) || RESERVED_FILES.has(docPath)) {
+    return true;
+  }
+  return mode === "server" && SERVER_ROUTES.has(first);
+}
 
 /** Normalize `--base-path`: "" or "/segment[/segment]" with no trailing slash. */
 export function normalizeBasePath(value: string | undefined): string {
@@ -77,30 +109,51 @@ export function normalizeSiteUrl(value: string | undefined): string {
   return url.origin;
 }
 
+/**
+ * Inputs are read from the project directory, which may be an untrusted
+ * checkout. Symlinks could point anywhere on the machine, so they're refused.
+ */
+export function assertNotSymlink(file: string, label: string) {
+  let stat: fs.Stats;
+  try {
+    stat = fs.lstatSync(file);
+  } catch {
+    return;
+  }
+  if (stat.isSymbolicLink()) {
+    throw new CliError(`${label} is a symbolic link, which isn't supported.`);
+  }
+}
+
+/** The config file in use (docs.json wins over docs.yaml), if any. */
+export function findConfigFile(rootDir: string): string | null {
+  for (const name of ["docs.json", "docs.yaml"]) {
+    const file = path.join(rootDir, name);
+    assertNotSymlink(file, name);
+    if (fs.existsSync(file) && fs.statSync(file).isFile()) {
+      return name;
+    }
+  }
+  return null;
+}
+
 export function loadExportConfig(rootDir: string): {
   config: Config;
   hasConfigFile: boolean;
 } {
-  const jsonPath = path.join(rootDir, "docs.json");
-  const yamlPath = path.join(rootDir, "docs.yaml");
-  const json = fs.existsSync(jsonPath)
-    ? fs.readFileSync(jsonPath, "utf8")
-    : undefined;
-  const yaml =
-    !json && fs.existsSync(yamlPath)
-      ? fs.readFileSync(yamlPath, "utf8")
-      : undefined;
-
-  if (!json && !yaml) {
+  const name = findConfigFile(rootDir);
+  if (!name) {
     return { config: defaultConfig, hasConfigFile: false };
   }
+
+  const contents = fs.readFileSync(path.join(rootDir, name), "utf8");
+  const json = name === "docs.json" ? contents : undefined;
+  const yaml = name === "docs.yaml" ? contents : undefined;
 
   try {
     return { config: parseConfig({ json, yaml }), hasConfigFile: true };
   } catch (error) {
-    throw new CliError(
-      `Unable to parse ${json ? "docs.json" : "docs.yaml"}: ${getErrorMessage(error)}`,
-    );
+    throw new CliError(`Unable to parse ${name}: ${getErrorMessage(error)}`);
   }
 }
 
@@ -234,10 +287,11 @@ export async function buildExportBundle(
   }
 
   const assets = files.assets.filter((rel) => {
-    if (BLOCKED_ASSET.test(rel)) {
-      warnings.push(
-        `docs/${rel} was not copied: HTML files are not published with exports.`,
-      );
+    const result = checkAsset(rel, () =>
+      fs.readFileSync(path.join(docsDir, rel), "utf8"),
+    );
+    if (!result.ok) {
+      warnings.push(`docs/${rel} was not copied: ${result.reason}.`);
       return false;
     }
     return true;
@@ -246,10 +300,20 @@ export async function buildExportBundle(
   const owner = source.owner ?? "";
   const repository = source.repository ?? "";
   const ref = source.ref ?? source.sha ?? "HEAD";
+  // GitHub's editor needs a branch or tag; HEAD opens the default branch.
+  const editRef = source.editRef ?? "HEAD";
 
-  const entries = [...pageFiles.entries()].sort(([a], [b]) =>
-    a.localeCompare(b),
-  );
+  const entries = [...pageFiles.entries()]
+    .filter(([docPath, rel]) => {
+      if (docPath && isReservedDocPath(docPath, options.mode)) {
+        warnings.push(
+          `docs/${rel} was skipped: /${docPath} is used by the export itself.`,
+        );
+        return false;
+      }
+      return true;
+    })
+    .sort(([a], [b]) => a.localeCompare(b));
 
   const pages = await mapWithConcurrency(entries, 8, async ([docPath, rel]) => {
     const rawMarkdown = fs.readFileSync(path.join(docsDir, rel), "utf8");
@@ -284,7 +348,7 @@ export async function buildExportBundle(
         ref: source.ref ?? undefined,
       },
       ref,
-      baseBranch: ref,
+      baseBranch: editRef,
       path: docPath || "index",
       filePath,
       config,

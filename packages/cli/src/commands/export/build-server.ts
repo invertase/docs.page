@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { version as cliVersion } from "../../../package.json";
 import { createSafeWriter, type StaticBuildResult } from "./build-static";
-import type { ExportBundle } from "./bundle";
+import { type ExportBundle, findConfigFile } from "./bundle";
 
 export type ExportServerManifest = {
   version: 1;
@@ -42,7 +42,8 @@ const ENV_EXAMPLE = `PORT=3000
 # Optional: share Ask AI rate limits across replicas.
 # REDIS_URL=
 
-# Set to 1 when running behind a proxy that sets X-Forwarded-For / X-Forwarded-Proto.
+# Number of proxies in front of the server that set X-Forwarded-For and
+# X-Forwarded-Proto (usually 1 behind a load balancer). Leave unset otherwise.
 # TRUST_PROXY=1
 `;
 
@@ -67,12 +68,11 @@ export function buildServerOutput(
 ) {
   const write = createSafeWriter(outDir);
 
-  // source/: repo-root-shaped text subset (no binaries).
-  for (const name of ["docs.json", "docs.yaml"]) {
-    const file = path.join(sourceRoot, name);
-    if (fs.existsSync(file)) {
-      copyText(file, write, `source/${name}`);
-    }
+  // source/: repo-root-shaped text subset (no binaries, no symlinks). Only
+  // the config file actually used is copied.
+  const configName = findConfigFile(sourceRoot);
+  if (configName) {
+    copyText(path.join(sourceRoot, configName), write, `source/${configName}`);
   }
   for (const page of bundle.pages) {
     copyText(
@@ -82,7 +82,12 @@ export function buildServerOutput(
     );
   }
   const skillsDir = path.join(sourceRoot, ".agents/skills");
-  if (fs.existsSync(skillsDir)) {
+  const agentsDir = path.join(sourceRoot, ".agents");
+  const skillsAreReal =
+    fs.existsSync(skillsDir) &&
+    !fs.lstatSync(agentsDir).isSymbolicLink() &&
+    !fs.lstatSync(skillsDir).isSymbolicLink();
+  if (skillsAreReal) {
     const visit = (dir: string) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
@@ -141,9 +146,21 @@ export function buildServerOutput(
   const npm = spawnSync(
     process.platform === "win32" ? "npm.cmd" : "npm",
     ["install", "--package-lock-only", "--no-audit", "--no-fund"],
-    { cwd: outDir, stdio: "ignore", timeout: 120_000 },
+    { cwd: outDir, encoding: "utf8", timeout: 120_000 },
   );
-  if (npm.status !== 0) {
-    log("Skipped package-lock.json (npm unavailable or offline).");
+  if (npm.error || npm.status !== 0) {
+    const reason = npm.error
+      ? npm.error.message
+      : (npm.stderr || npm.stdout || "")
+          .split("\n")
+          .find(
+            (line) =>
+              /^npm (?:error|ERR!) /.test(line) &&
+              !/ code |A complete log|^npm (?:error|ERR!) *$/.test(line),
+          )
+          ?.replace(/^npm (?:error|ERR!)\s*/, "") || `exit code ${npm.status}`;
+    log(
+      `Skipped package-lock.json (npm install --package-lock-only failed: ${reason}). The Dockerfile falls back to npm install.`,
+    );
   }
 }

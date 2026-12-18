@@ -48,6 +48,21 @@ jobs:
             exit 1
           fi
 
+      # `docs export --mode server` output depends on the export server at the
+      # CLI's exact version, so both are published together.
+      - name: Verify export server version matches the CLI
+        run: |
+          CLI=$(node -p "require('./packages/cli/package.json').version")
+          SERVER=$(node -p "require('./packages/export-server/package.json').version")
+          if [ "$CLI" != "$SERVER" ]; then
+            echo "@docs.page/export-server ${SERVER} does not match @docs.page/cli ${CLI}"
+            exit 1
+          fi
+
+      - name: Publish export server to npm
+        working-directory: packages/export-server
+        run: npm publish --access public
+
       - name: Publish to npm
         working-directory: packages/cli
         run: npm publish --access public
