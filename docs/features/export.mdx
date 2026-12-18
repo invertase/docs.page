@@ -183,8 +183,8 @@ Upload the contents of `dist`. Configure the host to serve `404.html` for missin
 | Generated social preview images | Created automatically | Only images you set with `socialPreview` or the `image` frontmatter |
 | MCP server and Ask AI | Included | Server mode only |
 | Client-side rendering performance | Compiled with React Compiler | Not compiled with React Compiler; output is the same |
-| HTML and XML files in `docs/` | Served from GitHub | Not copied |
-| SVGs containing scripts or event handlers | Served from GitHub | Not copied |
+| Files in `docs/` other than images, fonts, audio, video, PDFs, text and data files (for example HTML, XML or JavaScript) | Served from GitHub | Not copied |
+| SVGs containing scripts, event handlers or embedded documents | Served from GitHub | Not copied |
 | `_headers` and `_redirects` | Not applicable | Only written without `--base-path` |
 
 ## Security
@@ -193,7 +193,7 @@ The export treats repository content as untrusted, which matters when you export
 
 - Redirects that would leave the output directory or point at non-HTTP links are skipped.
 - Symbolic links for `docs.json`, `docs.yaml`, `docs/` or `.agents/` are refused, and symbolic links inside `docs/` are ignored.
-- HTML and XML files, and SVGs that contain scripts, event handlers or embedded documents, aren't published. The export lists every skipped file.
+- Only images, fonts, audio, video, PDFs, plain text, data files (JSON, YAML, CSV) and archives from `docs/` are published. SVGs are checked and skipped if they contain scripts, event handlers, script links or embedded documents. The export lists every skipped file.
 
 Files from `docs/` are published under `_assets/docs/`. The export server, `--serve`, and hosts that read `_headers` (Netlify, Cloudflare Pages) also send headers that stop those files from running scripts. Hosts that can't set headers, such as GitHub Pages, rely on the filtering above only.
 

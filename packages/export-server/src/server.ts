@@ -263,19 +263,29 @@ export function createHandler(site: Site, agent: AgentRuntime | null) {
  * Connect to Redis for shared rate limits. Redis is optional: if it can't be
  * reached at startup the server uses in-memory limits instead of waiting.
  */
-async function connectRedis(url: string) {
+export async function connectRedis(url: string) {
   const { createClient } = await import("redis");
   let lastError = "";
+  let wasReady = false;
   const client = createClient({
     url,
     socket: {
       connectTimeout: 5_000,
-      // Give up after a few attempts rather than retrying forever.
+      // At startup, give up after a few attempts rather than block. Once
+      // connected, keep reconnecting through outages (rate limits fall back to
+      // memory in the meantime).
       reconnectStrategy: (retries: number) =>
-        retries >= 5
+        !wasReady && retries >= 5
           ? new Error("Redis unreachable")
-          : Math.min(250 * 2 ** retries, 3_000),
+          : Math.min(250 * 2 ** retries, 5_000),
     },
+  });
+  client.on("ready", () => {
+    wasReady = true;
+    if (lastError) {
+      log("Redis connection restored.");
+      lastError = "";
+    }
   });
   client.on("error", (error: Error) => {
     if (error.message !== lastError) {
@@ -338,12 +348,19 @@ export async function start(root: string, port: number) {
   return server;
 }
 
-const isMain =
-  process.argv[1] &&
-  fs.realpathSync(process.argv[1]) ===
-    fs.realpathSync(fileURLToPath(import.meta.url));
+function isMainModule() {
+  try {
+    return (
+      Boolean(process.argv[1]) &&
+      fs.realpathSync(process.argv[1] as string) ===
+        fs.realpathSync(fileURLToPath(import.meta.url))
+    );
+  } catch {
+    return false;
+  }
+}
 
-if (isMain) {
+if (isMainModule()) {
   const root = process.argv[2] ?? ".";
   const port = Number.parseInt(process.env.PORT ?? "3000", 10);
   start(root, port).catch((error: unknown) => {

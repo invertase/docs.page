@@ -181,40 +181,78 @@ describe("reserved paths", () => {
 });
 
 describe("asset safety", () => {
+  const illustrator = `<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [
+  <!ENTITY ns_extend "http://ns.adobe.com/Extensibility/1.0/">
+  <!ENTITY ns_ai "http://ns.adobe.com/AdobeIllustrator/10.0/">
+]>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:x="&ns_extend;" xmlns:i="&ns_ai;" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <style>.a{fill:#e69135}</style>
+  <g i:extraneous="self"><rect class="a" width="10" height="10"/></g>
+</svg>`;
+
   test("plain SVGs are published", () => {
-    expect(
-      svgHasActiveContent(
-        '<svg xmlns="http://www.w3.org/2000/svg"><title>x</title><path d="M0 0"/><a href="https://example.com"><text>t</text></a></svg>',
-      ),
-    ).toBe(false);
+    for (const svg of [
+      '<svg xmlns="http://www.w3.org/2000/svg"><title>x</title><path d="M0 0"/><a href="https://example.com"><text>t</text></a></svg>',
+      illustrator,
+      '<svg xmlns="http://www.w3.org/2000/svg"><text> onboarding = done</text></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href="https://x"><text>javascript: the good parts</text></a></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image xlink:href="data:image/png;base64,AAAA"/></svg>',
+    ]) {
+      expect(svgHasActiveContent(svg)).toBe(false);
+    }
   });
 
   test("SVGs with active content are not", () => {
     for (const svg of [
-      "<svg><script>alert(1)</script></svg>",
-      '<svg><svg:script xmlns:svg="http://www.w3.org/2000/svg">x</svg:script></svg>',
-      '<svg onload="alert(1)"/>',
-      '<svg><a href="javascript:alert(1)">x</a></svg>',
-      '<svg><a href="jav&#x61;script:alert(1)">x</a></svg>',
-      "<svg><foreignObject><div/></foreignObject></svg>",
-      '<svg><set attributeName="href" to="javascript:x"/></svg>',
-      '<?xml-stylesheet type="text/xsl" href="x.xsl"?><svg/>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:é="http://www.w3.org/2000/svg"><é:script>alert(1)</é:script></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml"><h:script>alert(1)</h:script></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)">x</a></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href="jav&#x61;script:alert(1)">x</a></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href=" java	script:alert(1)">x</a></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div/></foreignObject></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><a><set attributeName="href" to="https://x"/></a></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/svg+xml;base64,AAAA"/></svg>',
+      '<?xml-stylesheet type="text/xsl" href="x.xsl"?><svg xmlns="http://www.w3.org/2000/svg"/>',
+      '<!DOCTYPE svg [<!ENTITY x "<script>alert(1)</script>">]><svg xmlns="http://www.w3.org/2000/svg">&x;</svg>',
+      '<!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg">&x;</svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><unclosed></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><u:x xmlns:u="undefined-prefix-test"/><q:script/></svg>',
     ]) {
       expect(svgHasActiveContent(svg)).toBe(true);
     }
   });
 
-  test("HTML and XML files are never published", () => {
+  test("only inert file types are published", () => {
     for (const file of [
       "a.html",
       "a.htm",
       "a.xhtml",
       "a.xml",
+      "a.xsd",
+      "a.rng",
       "a.xsl",
       "a.svgz",
+      "a.js",
+      "a.mjs",
+      "a.wasm",
+      "noext",
+      "a.php",
     ]) {
       expect(checkAsset(file, () => "").ok).toBe(false);
     }
-    expect(checkAsset("a.png", () => "").ok).toBe(true);
+    for (const file of [
+      "a.png",
+      "a.PNG",
+      "a.woff2",
+      "a.mp4",
+      "a.pdf",
+      "a.json",
+      "a.zip",
+    ]) {
+      expect(checkAsset(file, () => "").ok).toBe(true);
+    }
   });
 });

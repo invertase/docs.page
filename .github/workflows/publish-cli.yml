@@ -59,6 +59,17 @@ jobs:
             exit 1
           fi
 
+      # Fail before publishing anything if this CLI version is already on npm,
+      # so the export server is never released without a matching CLI.
+      - name: Check the CLI version is new
+        working-directory: packages/cli
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "@docs.page/cli@${VERSION}" version >/dev/null 2>&1; then
+            echo "@docs.page/cli@${VERSION} is already published; bump the version first"
+            exit 1
+          fi
+
       # Skipped if this version is already on npm, so a failed run can be retried.
       # The first release of @docs.page/export-server must be published once by
       # hand before npm trusted publishing can be enabled for it.

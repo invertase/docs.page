@@ -56,11 +56,13 @@
     "@types/node": "^25.9.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/sax": "^1.2.7",
     "@types/ws": "^8.5.13",
     "playwright-core": "^1.57.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-medium-image-zoom": "^5.4.5",
+    "sax": "^1.4.1",
     "streamdown": "^2.5.0",
     "tailwindcss": "4.2.3",
     "tar": "^7.5.2"
