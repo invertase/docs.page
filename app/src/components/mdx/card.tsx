@@ -38,13 +38,13 @@ export function Card({ title, icon, href, children }: CardProps) {
               <RiExternalLinkLine className="size-4 opacity-80 group-hover:opacity-100 transition-opacity" />
             </CardAction>
           ) : null}
-          <CardTitle>
+          <CardTitle className="min-w-0">
             {icon && (
               <div className="mb-3">
                 <Icon name={icon} size={20} className="text-primary" />
               </div>
             )}
-            <span className="text-lg">{title}</span>
+            <span className="text-lg wrap-break-word">{title}</span>
           </CardTitle>
         </CardHeader>
       ) : null}
