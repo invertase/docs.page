@@ -30,8 +30,9 @@ import {
 } from "@/lib/docs-redirect";
 import { isRawDocRequestPath, resolveRawDocsRoute } from "@/lib/docs-routing";
 import {
-  acceptPrefersMarkdown,
+  DOCS_PAGE_VARY,
   incomingHttpHeadersToWebHeaders,
+  prefersMarkdown,
 } from "@/lib/incoming-http-headers";
 import { getPostHogClient, readVisitorHeaders, visitorId } from "@/lib/posthog";
 import type {
@@ -219,16 +220,11 @@ export const getServerSideProps = (async ({ params, req, res, query }) => {
       path: route.docPath || "index",
     });
 
-  const accept = Array.isArray(req.headers.accept)
-    ? req.headers.accept.join(", ")
-    : req.headers.accept;
-
-  // Client-side navigations fetch `/_next/data/*.json` with `Accept: */*`. Our markdown
-  // negotiator treats `*/*` as preferring markdown (same weight as HTML), which would
-  // send raw markdown in the response body and break JSON parsing — blank page.
+  // Client-side navigations fetch `/_next/data/*.json`, which must stay JSON
+  // whatever the headers say: markdown in the body would leave a blank page.
   if (
     !requestUrl.pathname.startsWith("/_next/") &&
-    acceptPrefersMarkdown(accept)
+    prefersMarkdown(requestHeaders)
   ) {
     const [{ getRawDocSource }, { BundlerError, ERROR_CODES }] =
       await Promise.all([
@@ -259,7 +255,7 @@ export const getServerSideProps = (async ({ params, req, res, query }) => {
       } catch (error) {
         console.error("Failed to decorate agent markdown response", error);
         res.setHeader("Content-Type", "text/markdown; charset=utf-8");
-        res.setHeader("Vary", "Accept");
+        res.setHeader("Vary", DOCS_PAGE_VARY);
         setDocsCacheHeaders(res, RAW_DOC_CACHE_HEADERS);
         res.statusCode = 200;
         res.end(source.content);
@@ -272,7 +268,7 @@ export const getServerSideProps = (async ({ params, req, res, query }) => {
       };
     } catch (error) {
       if (error instanceof BundlerError) {
-        res.setHeader("Vary", "Accept");
+        res.setHeader("Vary", DOCS_PAGE_VARY);
         setDocsCacheHeaders(res, RAW_DOC_CACHE_HEADERS);
 
         // The raw lookup never loads the site config, so ask the bundle API
@@ -309,7 +305,7 @@ export const getServerSideProps = (async ({ params, req, res, query }) => {
     }
   }
 
-  res.setHeader("Vary", "Accept");
+  res.setHeader("Vary", DOCS_PAGE_VARY);
   setDocsCacheHeaders(res, DOCS_HTML_CACHE_HEADERS);
 
   const requestedDocPath = route.docPath || "index";

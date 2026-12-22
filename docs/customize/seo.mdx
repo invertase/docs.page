@@ -168,6 +168,12 @@ Search Console asks you to prove ownership before it shows data or accepts a sit
 
 docs.page renders `<meta name="google-site-verification" content="..." />` into the page head on the server, so the tag is in the HTML of the first response. Merge the change into your default branch, confirm the tag in **View source**, then press **Verify**.
 
+To check it from a terminal, fetch the page and look for the tag:
+
+```bash
+curl -sS "https://docs.page/{owner}/{repo}" | grep -o '<meta name="google-site-verification"[^>]*>'
+```
+
 <Warning>
   Do not add the verification tag through Google Tag Manager. Google's verifier fetches the raw HTML and does not run JavaScript, so a tag that GTM injects at runtime is never seen and verification always fails. That is what the server-rendered `scripts.googleSiteVerification` field is for.
 </Warning>
