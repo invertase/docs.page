@@ -14,6 +14,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { DocPageContext } from "@/hooks/use-doc-page-context";
+import { useSiteThemeConfig } from "@/hooks/use-site-theme";
 import type { DocPageProps } from "@/lib/types";
 import { defaultConfig, parseConfig } from "@/server/config";
 import { Preset } from "./preset";
@@ -168,6 +169,8 @@ export function PreviewClient() {
       },
     };
   }, [previewPath, response]);
+
+  useSiteThemeConfig(previewDocProps?.bundle.config);
 
   useEffect(() => {
     previewPathRef.current = previewPath;

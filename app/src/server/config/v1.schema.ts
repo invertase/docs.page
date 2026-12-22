@@ -111,6 +111,7 @@ export const V1ConfigSchema = z
       theme: {
         preset: undefined,
         defaultTheme: undefined,
+        forcedTheme: undefined,
         primary: v1.theme,
         primaryLight: undefined,
         primaryDark: undefined,

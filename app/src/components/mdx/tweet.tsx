@@ -26,7 +26,10 @@ type TweetProps = {
 export function Tweet(props: TweetProps) {
   const ref = useRef<HTMLDivElement>(null);
   const loaded = useExternalScript("https://platform.twitter.com/widgets.js");
-  const { resolvedTheme } = useTheme();
+  // next-themes' `resolvedTheme` ignores `forcedTheme`, so prefer the forced
+  // mode when a site sets `theme.forcedTheme`.
+  const { forcedTheme, resolvedTheme: activeTheme } = useTheme();
+  const resolvedTheme = forcedTheme ?? activeTheme;
 
   // String is legacy, boolean is new.
   const cards =

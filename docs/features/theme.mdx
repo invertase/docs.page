@@ -34,9 +34,20 @@ If the code is invalid or cannot be resolved, docs.page falls back to the defaul
 
 Every hosted site supports **light** and **dark** appearance. docs.page toggles modes with a `dark` class on the document root (via [next-themes](https://github.com/pacocoursey/next-themes)). Preset CSS defines separate token values for `:root` and `.dark`, so backgrounds, borders, and text stay balanced in both modes.
 
-Readers switch modes from the **theme toggle** in the site header. The `header` schema also defines `showThemeToggle`, but that field is **schema only:** the toggle always renders on hosted sites today. See [Header](/features/header) and [docs.json: Schema-only fields](/reference/docs-json#schema-only-fields).
+Readers switch modes from the **theme toggle** in the site header. Set `header.showThemeToggle` to `false` to hide it. See [Header](/features/header).
 
-The `theme` block accepts `defaultTheme` (`light` or `dark`) to pin the starting mode. That field is also **schema only:** readers still get the platform default until default-theme support ships. Mode-specific color overrides apply only in the matching mode.
+Two `theme` fields control which mode readers see:
+
+- **`defaultTheme`** (`light` or `dark`) sets the starting mode for readers who have not picked one with the toggle. When omitted, the site follows the reader's operating system setting. A reader's choice is saved in their browser per domain, so on shared `docs.page` URLs a choice made on another docs.page site carries over; on a [custom domain](/features/custom-domains) it applies to your site only.
+- **`forcedTheme`** (`light` or `dark`) locks the site to one mode. It overrides `defaultTheme` and any saved reader choice, and hides the theme toggle.
+
+```json
+"theme": {
+  "forcedTheme": "dark"
+}
+```
+
+Mode-specific color overrides apply only in the matching mode, so with `forcedTheme` you only need the colors for that mode.
 
 ### Colors
 

@@ -41,14 +41,16 @@ Set `showName` to `false` when the logo already includes your wordmark or you wa
 
 ### Built-in actions
 
-Several controls always occupy the right side of the header on hosted docs sites:
+Several built-in controls occupy the right side of the header on hosted docs sites:
 
 - **Ask AI** appears when the agent is enabled in `docs.json`. See [Ask AI](/features/ask-ai).
 - **Search** opens the command palette for full-text search across your site. See [Search](/features/search).
 - **GitHub** links to `https://github.com/{owner}/{repo}` for the hosted repository and shows a formatted star count on medium and larger viewports.
 - **Theme toggle** switches between light and dark mode using your [theme](/features/theme) settings.
 
-The `header` schema also defines `showThemeToggle` and `showGitHubCard` booleans (both default to `true`). Those fields are **schema only**. Theme toggle and GitHub link always render on hosted sites today. See [docs.json: Schema-only fields](/reference/docs-json#schema-only-fields).
+Set `header.showThemeToggle` to `false` to hide the theme toggle. It is also hidden whenever [`theme.forcedTheme`](/features/theme#light-and-dark-mode) locks the site to one mode.
+
+The `header` schema also defines a `showGitHubCard` boolean (default `true`). That field is **schema only**: the GitHub link always renders on hosted sites today. See [docs.json: Schema-only fields](/reference/docs-json#schema-only-fields).
 
 ### Custom header links
 
@@ -83,7 +85,7 @@ Header options compose with other customization without duplicating configuratio
 
 - **Logo** supplies images; **header** decides whether the text name appears beside them.
 - **Tabs** add the section switcher row; each tab still has its own sidebar tree.
-- **Theme** sets colors and default mode; the header theme toggle lets readers override mode per session.
+- **Theme** sets colors and the default or forced mode; unless the mode is forced, the header theme toggle lets readers override it.
 - **Social links** and Open Graph metadata affect sharing previews in the footer and meta tags, not the top bar itself. See [Social links](/features/social-links).
 
 For a single workflow that walks through theme, logo, header, and footer together, see [Branding](/customize/branding).

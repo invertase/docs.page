@@ -32,6 +32,10 @@ export default z
       .union([z.literal("light"), z.literal("dark")])
       .optional()
       .catch(undefined),
+    forcedTheme: z
+      .union([z.literal("light"), z.literal("dark")])
+      .optional()
+      .catch(undefined),
     preset: shadcnPreset,
     primary: hexColor,
     primaryLight: hexColor,
@@ -41,6 +45,7 @@ export default z
   })
   .catch({
     defaultTheme: undefined,
+    forcedTheme: undefined,
     preset: undefined,
     primary: undefined,
     primaryLight: undefined,
