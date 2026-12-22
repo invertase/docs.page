@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 
+import { readFrontmatter } from "@/lib/agent-docs-index";
 import type { DocsBundleApiLoadResult } from "@/lib/docs-bundle-api";
 import type { ResolvedDocsRoute } from "@/lib/docs-routing";
 import type { Config } from "@/server/config";
@@ -154,6 +155,35 @@ describe("resolveFrontmatterRedirectDestination (unchanged behaviour)", () => {
     );
 
     expect(destination).toBeNull();
+  });
+});
+
+describe("frontmatter redirects read from raw markdown", () => {
+  const resolve = (
+    content: string,
+    overrides: Partial<ResolvedDocsRoute> = {},
+  ) =>
+    resolveFrontmatterRedirectDestination(makeRoute(overrides), {
+      frontmatter: readFrontmatter(content),
+    });
+
+  test("resolves relative, external, ref and vanity destinations", async () => {
+    const stub = "---\nredirect: /auth/usage\n---\n";
+
+    expect(await resolve(stub)).toBe(`${BASE}/auth/usage`);
+    expect(await resolve(stub, { ref: "607" })).toBe(`${BASE}~607/auth/usage`);
+    expect(await resolve(stub, { vanity: true })).toBe(
+      "https://invertase.docs.page/docs.page/auth/usage",
+    );
+    expect(await resolve("---\nredirect: https://example.com/new\n---\n")).toBe(
+      "https://example.com/new",
+    );
+  });
+
+  test("ignores pages without a usable redirect", async () => {
+    expect(await resolve("---\ntitle: Start\n---\n\n# Start\n")).toBeNull();
+    expect(await resolve("# Start\n\nredirect: /nope\n")).toBeNull();
+    expect(await resolve("---\nredirect: [oops\n---\n\n# Start\n")).toBeNull();
   });
 });
 

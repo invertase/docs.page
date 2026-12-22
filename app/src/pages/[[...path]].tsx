@@ -11,7 +11,10 @@ import { Homepage } from "@/components/homepage";
 import { SiteNotFoundPage } from "@/components/homepage/not-found";
 import { Preset } from "@/components/preset";
 import { DocPageContext } from "@/hooks/use-doc-page-context";
-import { buildAgentMarkdownResponse } from "@/lib/agent-docs-index";
+import {
+  buildAgentMarkdownResponse,
+  readFrontmatter,
+} from "@/lib/agent-docs-index";
 import { getAgentPanelCookieName } from "@/lib/agent-panel-state";
 import {
   buildDocsBundleApiPath,
@@ -239,6 +242,24 @@ export const getServerSideProps = (async ({ params, req, res, query }) => {
         ref: route.ref ?? undefined,
         path: route.docPath || "index",
       });
+
+      const redirectDestination = await resolveFrontmatterRedirectDestination(
+        route,
+        { frontmatter: readFrontmatter(source.content) },
+      );
+
+      if (redirectDestination) {
+        res.setHeader("Vary", DOCS_PAGE_VARY);
+        setDocsCacheHeaders(res, DOCS_HTML_CACHE_HEADERS);
+
+        return {
+          redirect: {
+            destination: redirectDestination,
+            permanent: false,
+          },
+        };
+      }
+
       try {
         const agentMarkdown = buildAgentMarkdownResponse({
           content: source.content,

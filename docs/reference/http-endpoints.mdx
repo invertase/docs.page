@@ -92,7 +92,7 @@ title: Getting started
 
 `x-llms-txt` is that absolute index URL. The `Link` header lists the same URL with `rel="llms-txt"` and the matching `llms-full.txt` URL with `rel="llms-full-txt"`. The index path follows the host: `/{owner}/{repo}/llms.txt` on docs.page, `/{repo}/llms.txt` on a vanity subdomain, and `/llms.txt` on a custom domain. Ref previews keep the `~{ref}` segment.
 
-If the page is missing, the [`redirects` map](/features/redirects#the-centralized-redirects-map) in `docs.json` applies here too, with the same 307 response as the rendered site.
+A [`redirect` in the page's frontmatter](/features/redirects) returns the same 307 response as the rendered site. If the page is missing, the [`redirects` map](/features/redirects#the-centralized-redirects-map) in `docs.json` applies here too.
 
 ## Raw markdown
 

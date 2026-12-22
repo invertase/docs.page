@@ -19,6 +19,15 @@ const yamlEngine = {
   },
 };
 
+/** Frontmatter of a raw doc, or `{}` when it cannot be parsed. */
+export function readFrontmatter(content: string): Record<string, unknown> {
+  try {
+    return matter(content, { engines: { yaml: yamlEngine } }).data;
+  } catch {
+    return {};
+  }
+}
+
 type DocsIndexRoute = {
   requestMode: DocsRequestMode;
   owner: string;
