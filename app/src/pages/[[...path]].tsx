@@ -25,8 +25,8 @@ import {
 import { getDeploymentOrigin } from "@/lib/docs-environment";
 import { InvalidDocPathError, normalizeDocPath } from "@/lib/docs-paths";
 import {
-  resolveConfigRedirectDestination,
   resolveFrontmatterRedirectDestination,
+  resolveNotFoundRedirectDestination,
 } from "@/lib/docs-redirect";
 import { isRawDocRequestPath, resolveRawDocsRoute } from "@/lib/docs-routing";
 import {
@@ -210,6 +210,15 @@ export const getServerSideProps = (async ({ params, req, res, query }) => {
   );
   const initialAgentPanelOpen = cookies[panelCookieName] === "1";
 
+  const bundleApiPath = buildDocsBundleApiPath(route);
+  const loadBundle = () =>
+    loadDocsBundleFromApi(getDeploymentOrigin() + bundleApiPath, {
+      owner: route.owner,
+      repository: route.repository,
+      ref: route.ref,
+      path: route.docPath || "index",
+    });
+
   const accept = Array.isArray(req.headers.accept)
     ? req.headers.accept.join(", ")
     : req.headers.accept;
@@ -221,10 +230,11 @@ export const getServerSideProps = (async ({ params, req, res, query }) => {
     !requestUrl.pathname.startsWith("/_next/") &&
     acceptPrefersMarkdown(accept)
   ) {
-    const [{ getRawDocSource }, { BundlerError }] = await Promise.all([
-      import("@/server/docs/raw"),
-      import("@/server/docs/bundle"),
-    ]);
+    const [{ getRawDocSource }, { BundlerError, ERROR_CODES }] =
+      await Promise.all([
+        import("@/server/docs/raw"),
+        import("@/server/docs/bundle"),
+      ]);
 
     try {
       const source = await getRawDocSource({
@@ -262,9 +272,29 @@ export const getServerSideProps = (async ({ params, req, res, query }) => {
       };
     } catch (error) {
       if (error instanceof BundlerError) {
-        res.setHeader("Content-Type", "text/plain; charset=utf-8");
         res.setHeader("Vary", "Accept");
         setDocsCacheHeaders(res, RAW_DOC_CACHE_HEADERS);
+
+        // The raw lookup never loads the site config, so ask the bundle API
+        // whether `redirects` forwards this missing page.
+        const configRedirectDestination =
+          error.name === ERROR_CODES.FILE_NOT_FOUND
+            ? await resolveNotFoundRedirectDestination(
+                route,
+                await loadBundle(),
+              )
+            : null;
+
+        if (configRedirectDestination) {
+          return {
+            redirect: {
+              destination: configRedirectDestination,
+              permanent: false,
+            },
+          };
+        }
+
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
         res.statusCode = error.code;
         res.end(error.message);
 
@@ -302,16 +332,7 @@ export const getServerSideProps = (async ({ params, req, res, query }) => {
     throw error;
   }
 
-  const bundleApiPath = buildDocsBundleApiPath(route);
-  const bundleResult = await loadDocsBundleFromApi(
-    getDeploymentOrigin() + bundleApiPath,
-    {
-      owner: route.owner,
-      repository: route.repository,
-      ref: route.ref,
-      path: route.docPath || "index",
-    },
-  );
+  const bundleResult = await loadBundle();
 
   if (bundleResult.kind === "internal") {
     res.statusCode =
@@ -344,14 +365,8 @@ export const getServerSideProps = (async ({ params, req, res, query }) => {
       // Api-style routes (mcp / llms.txt / sitemap.xml / robots.txt / search.json
       // / og) live in the App Router (`app/api/...`) and never reach this Pages
       // Router catch-all, so they are excluded by construction.
-      // Invalid paths never reached GitHub, so there is no config to consult.
       const configRedirectDestination =
-        error.name === "INVALID_DOC_PATH"
-          ? null
-          : await resolveConfigRedirectDestination(
-              route,
-              error.config?.redirects,
-            );
+        await resolveNotFoundRedirectDestination(route, bundleResult);
 
       if (configRedirectDestination) {
         return {

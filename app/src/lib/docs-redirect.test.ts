@@ -1,9 +1,12 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 
+import type { DocsBundleApiLoadResult } from "@/lib/docs-bundle-api";
 import type { ResolvedDocsRoute } from "@/lib/docs-routing";
+import type { Config } from "@/server/config";
 import {
   resolveConfigRedirectDestination,
   resolveFrontmatterRedirectDestination,
+  resolveNotFoundRedirectDestination,
 } from "./docs-redirect";
 
 // Force the production docs base so destination assertions are deterministic
@@ -151,5 +154,59 @@ describe("resolveFrontmatterRedirectDestination (unchanged behaviour)", () => {
     );
 
     expect(destination).toBeNull();
+  });
+});
+
+describe("resolveNotFoundRedirectDestination", () => {
+  function makeError(
+    code: number,
+    name: string,
+    redirects?: Record<string, string>,
+  ): DocsBundleApiLoadResult {
+    const error = {
+      name,
+      message: "Not found",
+      ...(redirects ? { config: { redirects } as Config } : {}),
+    };
+
+    return { kind: "error", status: code, payload: { code, error }, error };
+  }
+
+  test("redirects a missing site root", async () => {
+    const destination = await resolveNotFoundRedirectDestination(
+      makeRoute({ docPath: "" }),
+      makeError(404, "FILE_NOT_FOUND", { "/": "/getting-started/overview" }),
+    );
+
+    expect(destination).toBe(`${BASE}/getting-started/overview`);
+  });
+
+  test("returns null when the 404 carries no config", async () => {
+    expect(
+      await resolveNotFoundRedirectDestination(
+        makeRoute({ docPath: "foo" }),
+        makeError(404, "FILE_NOT_FOUND"),
+      ),
+    ).toBeNull();
+  });
+
+  test("ignores invalid paths and other failures", async () => {
+    const route = makeRoute({ docPath: "foo" });
+    const redirects = { "/foo": "/bar" };
+    const results: DocsBundleApiLoadResult[] = [
+      makeError(400, "INVALID_DOC_PATH", redirects),
+      makeError(500, "BUNDLE_ERROR", redirects),
+      {
+        kind: "internal",
+        status: 502,
+        error: { name: "BUNDLE_FETCH_FAILED", message: "Failed" },
+      },
+    ];
+
+    for (const result of results) {
+      expect(
+        await resolveNotFoundRedirectDestination(route, result),
+      ).toBeNull();
+    }
   });
 });

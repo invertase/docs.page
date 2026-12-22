@@ -203,3 +203,46 @@ export async function putNegativeDocsFileCache(
     GITHUB_CACHE_TTLS.negativeDocsFile,
   );
 }
+
+/**
+ * Raw markdown lookups keep their own not-found key. They probe different files
+ * (`.md` as well as `.mdx`) and never load the site config, so sharing the key
+ * above would hide config-level `redirects` from rendered pages.
+ */
+export function negativeRawDocFileCacheKey(
+  owner: string,
+  repository: string,
+  ref: string | null | undefined,
+  path: string,
+) {
+  return githubCacheKey(
+    "raw-doc-file-not-found",
+    owner,
+    repository,
+    ref ?? "HEAD",
+    path,
+  );
+}
+
+export async function hasNegativeRawDocFileCache(
+  owner: string,
+  repository: string,
+  ref: string | null | undefined,
+  path: string,
+) {
+  return hasNegativeGitHubCache(
+    negativeRawDocFileCacheKey(owner, repository, ref, path),
+  );
+}
+
+export async function putNegativeRawDocFileCache(
+  owner: string,
+  repository: string,
+  ref: string | null | undefined,
+  path: string,
+) {
+  await putNegativeGitHubCache(
+    negativeRawDocFileCacheKey(owner, repository, ref, path),
+    GITHUB_CACHE_TTLS.negativeDocsFile,
+  );
+}
