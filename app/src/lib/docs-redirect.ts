@@ -1,5 +1,9 @@
 import { getCustomDomain } from "@/lib/custom-domain";
-import type { DocsBundlePayload } from "@/lib/docs-bundle-api";
+import {
+  type DocsBundleApiLoadResult,
+  type DocsBundlePayload,
+  isDocsBundleNotFoundResponse,
+} from "@/lib/docs-bundle-api";
 import {
   getDocsEnvironment,
   getPublicDocsSiteBase,
@@ -118,4 +122,29 @@ export async function resolveConfigRedirectDestination(
   }
 
   return null;
+}
+
+/**
+ * Resolve the config-level redirect for a page whose bundle came back as a 404.
+ * The bundler parses the site config onto that error, so no second fetch is
+ * needed. Shared by the HTML and markdown responses so both honour `redirects`.
+ *
+ * Invalid paths never reached GitHub, so there is no config to consult.
+ */
+export async function resolveNotFoundRedirectDestination(
+  route: ResolvedDocsRoute,
+  bundleResult: DocsBundleApiLoadResult,
+) {
+  if (
+    bundleResult.kind !== "error" ||
+    bundleResult.error.name === "INVALID_DOC_PATH" ||
+    !isDocsBundleNotFoundResponse(bundleResult.payload)
+  ) {
+    return null;
+  }
+
+  return resolveConfigRedirectDestination(
+    route,
+    bundleResult.error.config?.redirects,
+  );
 }

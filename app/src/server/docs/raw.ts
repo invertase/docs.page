@@ -2,8 +2,8 @@ import { z } from "zod";
 import { InvalidDocPathError, normalizeDocPath } from "@/lib/docs-paths";
 import { stripRawDocRequestSuffix } from "@/lib/docs-routing";
 import {
-  getNegativeDocsFileCache,
-  putNegativeDocsFileCache,
+  hasNegativeRawDocFileCache,
+  putNegativeRawDocFileCache,
 } from "@/server/github/cache";
 import { getGitHubDocumentSource } from "../github/contents";
 import { BundlerError, ERROR_CODES } from "./bundle";
@@ -38,12 +38,12 @@ export async function getRawDocSource(
   }
 
   if (
-    await getNegativeDocsFileCache(
+    await hasNegativeRawDocFileCache(
       input.owner,
       input.repository,
       input.ref,
       normalizedPath,
-    ).catch(() => undefined)
+    ).catch(() => false)
   ) {
     throw new BundlerError({
       code: 404,
@@ -72,7 +72,7 @@ export async function getRawDocSource(
   );
 
   if (!source) {
-    await putNegativeDocsFileCache(
+    await putNegativeRawDocFileCache(
       input.owner,
       input.repository,
       input.ref,
