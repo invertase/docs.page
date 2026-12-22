@@ -2,6 +2,7 @@ import grayMatter from "gray-matter";
 import yaml from "js-yaml";
 import { getLlmsFullTxtPathname, getLlmsTxtPathname } from "@/lib/docs-paths";
 import type { DocsRequestMode } from "@/lib/docs-routing";
+import { DOCS_PAGE_VARY } from "@/lib/incoming-http-headers";
 
 const matter =
   typeof grayMatter === "function"
@@ -17,6 +18,15 @@ const yamlEngine = {
     return yaml.dump(data).trim();
   },
 };
+
+/** Frontmatter of a raw doc, or `{}` when it cannot be parsed. */
+export function readFrontmatter(content: string): Record<string, unknown> {
+  try {
+    return matter(content, { engines: { yaml: yamlEngine } }).data;
+  } catch {
+    return {};
+  }
+}
 
 type DocsIndexRoute = {
   requestMode: DocsRequestMode;
@@ -48,7 +58,7 @@ function agentDocsIndexNotice(llmsTxtUrl: string) {
 }
 
 /**
- * Catalog pointer for markdown returned when an agent prefers `text/markdown`.
+ * Catalog pointer for markdown returned to an agent from a page URL.
  * gray-matter splits any leading frontmatter so the index is the first body
  * content and title and description still parse.
  */
@@ -88,7 +98,7 @@ export function agentDocsIndexLinkHeader(
 function rawMarkdownHeaders() {
   return {
     "Content-Type": "text/markdown; charset=utf-8",
-    Vary: "Accept",
+    Vary: DOCS_PAGE_VARY,
   };
 }
 

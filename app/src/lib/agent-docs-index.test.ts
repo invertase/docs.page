@@ -127,7 +127,7 @@ describe("buildAgentMarkdownResponse", () => {
     expect(response.headers["Content-Type"]).toBe(
       "text/markdown; charset=utf-8",
     );
-    expect(response.headers.Vary).toBe("Accept");
+    expect(response.headers.Vary).toBe("Accept, User-Agent");
     expect(response.headers["x-llms-txt"]).toBe(
       "https://docs.page/acme/handbook/llms.txt",
     );
@@ -156,7 +156,7 @@ describe("buildAgentMarkdownResponse", () => {
     expect(response.body).toBe(content);
     expect(response.headers).toEqual({
       "Content-Type": "text/markdown; charset=utf-8",
-      Vary: "Accept",
+      Vary: "Accept, User-Agent",
     });
   });
 });

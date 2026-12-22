@@ -66,9 +66,18 @@ See [Branch preview](/features/branch-preview), [Vanity subdomains](/features/va
 
 ### Agent markdown
 
-Send `Accept: text/markdown` (or `text/x-markdown`) with a weight at least as high as `text/html` to receive that page as markdown instead of the rendered site. `Accept: */*` also matches, except on `/_next/data` requests, which stay JSON.
+Page URLs return the rendered site by default, including for `Accept: */*` or no `Accept` header. A request gets the page as markdown instead when either applies:
 
-The response uses `Content-Type: text/markdown; charset=utf-8` and `Vary: Accept`. YAML frontmatter stays at the top of the file. The documentation index is the first body content, then the rest of the raw page source:
+- `Accept` names `text/markdown` (or `text/x-markdown`) with a weight at least as high as `text/html`
+- The user agent is an AI tool fetching a page for a person: `ChatGPT-User`, `Claude-User`, `MistralAI-User`, or `Perplexity-User`. An `Accept` header that leaves no room for markdown, such as `text/html` alone, still returns the rendered site
+
+Search and training crawlers get the rendered site. [Custom domains](/features/custom-domains) may not pass the user agent on, so send the `Accept` header when you need markdown on any host.
+
+```bash
+curl -sS -H "Accept: text/markdown" "https://docs.page/{owner}/{repo}/{page-path}"
+```
+
+The response uses `Content-Type: text/markdown; charset=utf-8` and `Vary: Accept, User-Agent`. YAML frontmatter stays at the top of the file. The documentation index is the first body content, then the rest of the raw page source:
 
 ```markdown
 ---
@@ -83,7 +92,7 @@ title: Getting started
 
 `x-llms-txt` is that absolute index URL. The `Link` header lists the same URL with `rel="llms-txt"` and the matching `llms-full.txt` URL with `rel="llms-full-txt"`. The index path follows the host: `/{owner}/{repo}/llms.txt` on docs.page, `/{repo}/llms.txt` on a vanity subdomain, and `/llms.txt` on a custom domain. Ref previews keep the `~{ref}` segment.
 
-If the page is missing, the [`redirects` map](/features/redirects#the-centralized-redirects-map) in `docs.json` applies here too, with the same 307 response as the rendered site.
+A [`redirect` in the page's frontmatter](/features/redirects) returns the same 307 response as the rendered site. If the page is missing, the [`redirects` map](/features/redirects#the-centralized-redirects-map) in `docs.json` applies here too.
 
 ## Raw markdown
 

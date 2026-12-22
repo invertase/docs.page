@@ -77,30 +77,39 @@ export function getAbsoluteRequestUrl(
   return new URL(request.url ?? "/", getRequestOrigin(request)).toString();
 }
 
+/** Page URLs return HTML or markdown depending on these request headers. */
+export const DOCS_PAGE_VARY = "Accept, User-Agent";
+
 /**
- * Content negotiation for LLM/crawler clients: prefer raw markdown when
- * `text/markdown` is at least as preferred as HTML in the Accept header.
- * Uses `Accept#getWeight` for spec-correct quality and wildcard matching (RFC 7231).
+ * AI tools fetching a page because a person asked, as documented by each
+ * vendor. Search and training crawlers are left out so they index the HTML.
  */
-export function acceptPrefersMarkdown(accept: string | undefined): boolean {
-  if (!accept?.trim()) {
-    return false;
+const AI_FETCHER_USER_AGENT =
+  /\b(?:ChatGPT-User|Claude-User|MistralAI-User|Perplexity-User)\b/i;
+
+/**
+ * Whether a docs page request should get raw markdown instead of HTML.
+ *
+ * Naming a markdown type in `Accept` decides it, by weight against HTML.
+ * Otherwise only known AI fetchers get markdown, unless their `Accept` rules it
+ * out. They may send a browser-style list, so naming HTML alongside a
+ * wildcard does not opt out. Wildcards mean HTML for everyone else.
+ */
+export function prefersMarkdown(headers: Headers): boolean {
+  const accept = new Accept(headers.get("accept") ?? "");
+  const markdown = accept.get("text/markdown") ?? accept.get("text/x-markdown");
+
+  if (markdown !== null) {
+    const html = Math.max(
+      accept.getWeight("text/html"),
+      accept.getWeight("application/xhtml+xml"),
+    );
+
+    return markdown > 0 && markdown >= html;
   }
 
-  const header = new Accept(accept);
-  const markdown = Math.max(
-    header.getWeight("text/markdown"),
-    header.getWeight("text/x-markdown"),
+  return (
+    AI_FETCHER_USER_AGENT.test(headers.get("user-agent") ?? "") &&
+    (accept.size === 0 || accept.accepts("text/markdown"))
   );
-
-  if (markdown === 0) {
-    return false;
-  }
-
-  const html = Math.max(
-    header.getWeight("text/html"),
-    header.getWeight("application/xhtml+xml"),
-  );
-
-  return markdown >= html;
 }
